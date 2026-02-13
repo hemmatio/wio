@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { useRelation } from "../../../src/client/db";
+import { useRelation } from "../../../src/sdk/db";
 
 describe("delete", () => {
   test("delete", () => {
