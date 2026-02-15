@@ -4,7 +4,7 @@ import { sql } from "bun";
 export async function apiRoutes(fastify: FastifyInstance) {
   fastify.post("/api/:relation", async (request, reply) => {
     const { site, relation } = request.params as { site: string; relation: string };
-    const body = request.body as any;
+    const body = request.body as Record<string, unknown> | Record<string, unknown>[] | null;;
 
     // ── Normalize input to an array of records ──
     let records: Record<string, unknown>[];
