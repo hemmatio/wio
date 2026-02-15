@@ -48,7 +48,11 @@ describe("POST /sites/:site/api/:relation", () => {
     const body = res.json();
     expect(body.success).toBe(true);
     expect(body.record.table_name).toBe("courses");
-    expect(body.record.data.name).toBe("CSC301");
+    const data =
+      typeof body.record.data === "string"
+        ? JSON.parse(body.record.data)
+        : body.record.data;
+    expect(data.name).toBe("CSC301");
   });
 
   it("inserts multiple records", async () => {
