@@ -36,9 +36,12 @@ describe("insertRelationRecords", () => {
     const site = await createSite();
     const records = await insertRelationRecords(site.id, "courses", [
       { name: "CSC209" },
+    ]);
+    const records2 = await insertRelationRecords(site.id, "labs", [
       { name: "CSC263" },
     ]);
 
-    expect(records).toHaveLength(2);
+    expect(records).toHaveLength(1);
+    expect(records2).toHaveLength(1);
   });
 });
