@@ -21,29 +21,23 @@ export async function findSiteIdByName(name: string): Promise<number | null> {
 
 /**
  * Insert one or more records into the relations table.
- * Runs inside a transaction — if any insert fails,
- * the entire batch is rolled back.
- *
- * Uses sql.begin() which automatically sends BEGIN,
- * commits on success, and rolls back on any error.
- * See: https://bun.com/docs/runtime/sql#transactions
+ * If any insert fails, the entire batch is rolled back.
  */
 export async function insertRelationRecords(
   siteId: number,
   tableName: string,
   records: Record<string, unknown>[],
 ): Promise<RelationRecord[]> {
+  const rows = records.map((record) => ({
+    site_id: siteId,
+    table_name: tableName,
+    data: record,
+  }));
+
   return await sql.begin(async (tx) => {
-    const inserted: RelationRecord[] = [];
-    for (const record of records) {
-      const result = await tx<RelationRecord[]>`
-        INSERT INTO relations (site_id, table_name, data)
-        VALUES (${siteId}, ${tableName}, ${JSON.stringify(record)})
-        RETURNING id, site_id, table_name, data, created_at`;
-      if (result[0]) {
-        inserted.push(result[0]);
-      }
-    }
+    const inserted = await tx<RelationRecord[]>`
+      INSERT INTO relations ${tx(rows)}
+      RETURNING id, site_id, table_name, data, created_at`;
     return inserted;
   });
 }
