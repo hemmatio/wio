@@ -213,9 +213,6 @@
       const username = "User-" + Math.random().toString(36).substring(2, 6);
       let userCount = 1;
 
-      // Initialize Wio
-      const wio = new Wio();
-
       // Connection events
       wio.ws.onConnect(({ socketId }) => {
         statusDot.classList.add("connected");
