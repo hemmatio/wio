@@ -41,3 +41,26 @@ export async function insertRelationRecords(
     return inserted;
   });
 }
+
+/**
+ * Delete one or more records from the relations table by their IDs,
+ * scoped to a specific site and table name.
+ * Returns the deleted records.
+ */
+export async function deleteRelationRecords(
+  siteId: number,
+  tableName: string,
+  ids: number[],
+): Promise<RelationRecord[]> {
+  if (ids.length === 0) return [];
+
+  return await sql.begin(async (tx) => {
+    const deleted = await tx<RelationRecord[]>`
+      DELETE FROM relations
+      WHERE id IN ${tx(ids)}
+        AND site_id = ${siteId}
+        AND table_name = ${tableName}
+      RETURNING id, site_id, table_name, data, created_at`;
+    return deleted;
+  });
+}

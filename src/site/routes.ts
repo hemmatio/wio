@@ -2,8 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { readFile } from "node:fs/promises";
 import { retrieveSiteAsset } from "./assets";
 import { transpileSDK } from "../sdk/transpiler";
+import { apiRoutes } from "./api.routes";
 
 export async function siteRoutes(fastify: FastifyInstance) {
+  await fastify.register(apiRoutes);
   fastify.get("/wio.js", async (_, reply) => {
     const result = await transpileSDK();
 

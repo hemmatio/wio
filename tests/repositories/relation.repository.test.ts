@@ -2,6 +2,7 @@ import { createSite } from "../factories/site.factory";
 import {
   findSiteIdByName,
   insertRelationRecords,
+  deleteRelationRecords,
 } from "../../src/repositories/relation.repository";
 import { describe, expect, test } from "bun:test";
 
@@ -43,5 +44,87 @@ describe("insertRelationRecords", () => {
 
     expect(records).toHaveLength(1);
     expect(records2).toHaveLength(1);
+  });
+});
+
+describe("deleteRelationRecords", () => {
+  test("deletes a single record by id", async () => {
+    const site = await createSite();
+    const [inserted] = await insertRelationRecords(site.id, "courses", [
+      { name: "CSC301" },
+    ]);
+
+    const deleted = await deleteRelationRecords(site.id, "courses", [
+      inserted!.id,
+    ]);
+
+    expect(deleted).toHaveLength(1);
+    expect(deleted[0]?.id).toBe(inserted!.id);
+  });
+
+  test("deletes multiple records", async () => {
+    const site = await createSite();
+    const inserted = await insertRelationRecords(site.id, "courses", [
+      { name: "CSC209" },
+      { name: "CSC263" },
+      { name: "CSC301" },
+    ]);
+
+    const idsToDelete = [inserted[0]!.id, inserted[2]!.id];
+    const deleted = await deleteRelationRecords(
+      site.id,
+      "courses",
+      idsToDelete,
+    );
+
+    expect(deleted).toHaveLength(2);
+    const deletedIds = deleted.map((r) => r.id);
+    expect(deletedIds).toContain(inserted[0]!.id);
+    expect(deletedIds).toContain(inserted[2]!.id);
+  });
+
+  test("returns empty array when ids do not exist", async () => {
+    const site = await createSite();
+    const deleted = await deleteRelationRecords(
+      site.id,
+      "courses",
+      [99999, 99998],
+    );
+
+    expect(deleted).toHaveLength(0);
+  });
+
+  test("does not delete records from a different table_name", async () => {
+    const site = await createSite();
+    const [inserted] = await insertRelationRecords(site.id, "courses", [
+      { name: "CSC301" },
+    ]);
+
+    const deleted = await deleteRelationRecords(site.id, "labs", [
+      inserted!.id,
+    ]);
+
+    expect(deleted).toHaveLength(0);
+  });
+
+  test("does not delete records from a different site", async () => {
+    const siteA = await createSite();
+    const siteB = await createSite();
+    const [inserted] = await insertRelationRecords(siteA.id, "courses", [
+      { name: "CSC301" },
+    ]);
+
+    const deleted = await deleteRelationRecords(siteB.id, "courses", [
+      inserted!.id,
+    ]);
+
+    expect(deleted).toHaveLength(0);
+  });
+
+  test("returns empty array for empty ids array", async () => {
+    const site = await createSite();
+    const deleted = await deleteRelationRecords(site.id, "courses", []);
+
+    expect(deleted).toHaveLength(0);
   });
 });
