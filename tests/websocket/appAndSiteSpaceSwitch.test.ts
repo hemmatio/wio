@@ -1,0 +1,58 @@
+import { describe, expect, it } from "bun:test";
+import { appAndSiteSpaceSwitch } from "../../src/callbacks/appAndSiteSpaceSwitch";
+import type { IncomingMessage } from "node:http";
+
+function createMockRequest(
+  host: string,
+  url: string,
+): IncomingMessage & { __wioSite?: string } {
+  return {
+    headers: { host },
+    url,
+  } as IncomingMessage & { __wioSite?: string };
+}
+
+describe("appAndSiteSpaceSwitch", () => {
+  describe("normal requests", () => {
+    it("should rewrite subdomain requests to /sites/:site/path", () => {
+      const req = createMockRequest("mysite.noivan.dev", "/index.html");
+      const result = appAndSiteSpaceSwitch(req);
+      expect(result).toBe("/sites/mysite/index.html");
+    });
+
+    it("should rewrite root path correctly", () => {
+      const req = createMockRequest("test.noivan.dev", "/");
+      const result = appAndSiteSpaceSwitch(req);
+      expect(result).toBe("/sites/test/");
+    });
+
+    it("should handle nested paths", () => {
+      const req = createMockRequest("demo.lvh.me", "/assets/style.css");
+      const result = appAndSiteSpaceSwitch(req);
+      expect(result).toBe("/sites/demo/assets/style.css");
+    });
+
+    it("should not rewrite when no subdomain exists", () => {
+      const req = createMockRequest("noivan.dev", "/dashboard");
+      const result = appAndSiteSpaceSwitch(req);
+      expect(result).toBe("/dashboard");
+    });
+  });
+
+  describe("edge cases", () => {
+    it("should handle missing URL", () => {
+      const req = {
+        headers: { host: "test.noivan.dev" },
+        url: undefined,
+      } as unknown as IncomingMessage;
+      const result = appAndSiteSpaceSwitch(req);
+      expect(result).toBe("/sites/test/");
+    });
+
+    it("should handle localhost without subdomain", () => {
+      const req = createMockRequest("localhost:3000", "/api/health");
+      const result = appAndSiteSpaceSwitch(req);
+      expect(result).toBe("/api/health");
+    });
+  });
+});

@@ -5,26 +5,39 @@
   "private": true,
   "devDependencies": {
     "@types/bun": "latest",
+    "@types/ws": "^8.18.1",
     "@typescript-eslint/eslint-plugin": "latest",
     "@typescript-eslint/parser": "latest",
     "eslint": "latest",
-    "eslint-config-prettier": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "latest"
+    "eslint-config-prettier": "latest",
+    "prettier": "latest",
+    "typescript": "latest",
+    "typescript-eslint": "latest"
   },
   "dependencies": {
+    "@fastify/static": "^9.0.0",
+    "@fastify/view": "^11.1.1",
+    "@fastify/multipart": "^9.4.0",
+    "@fastify/websocket": "^11.2.0",
+    "@google/genai": "^1.41.0",
+    "ejs": "^4.0.1",
     "fastify": "^5.7.1",
-    "prettier": "latest",
-    "typescript-eslint": "^8.53.0"
+    "fastify-plugin": "^5.1.0",
+    "fastify-socket.io": "^5.1.0",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3"
   },
   "scripts": {
     "dev": "bun --watch src/index.ts",
-    "up": "docker compose up -d",
+    "test": "bun test",
+    "up": "docker compose up",
     "down": "docker compose down",
+    "rebuild": "docker compose down && docker compose up --build --renew-anon-volumes",
+    "nuke": "docker compose down -v && docker compose up --build --renew-anon-volumes",
     "logs": "docker compose logs -f",
-    "lint": "bun eslint . && bun prettier --check --write .",
-    "lint:fix": "bun eslint . --fix && bun prettier --write ."
+    "lint": "bun eslint . --fix && bun prettier --write .",
+    "lint:check": "bun eslint . && bun prettier --check .",
+    "create-issues": "bash dev/scripts/create_issues.sh"
   },
   "bin": {
     "wio": "cli/main.ts"
