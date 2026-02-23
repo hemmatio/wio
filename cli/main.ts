@@ -2,7 +2,7 @@
 /**
  * Wio CLI — create, manage, and deploy Wio projects.
  * Commands: init, push, remove, status, help.
- * 
+ *
  * Note: may have to refactor this file in the future.
  */
 
@@ -13,7 +13,8 @@ import { YAML } from "bun";
 
 // --- Terminal output ---
 const forceColor = !!process.env.FORCE_COLOR;
-const noColor = !!process.env.NO_COLOR || (!process.stdout.isTTY && !forceColor);
+const noColor =
+  !!process.env.NO_COLOR || (!process.stdout.isTTY && !forceColor);
 const blueRgb = (r: number, g: number, b: number) => (s: string) =>
   noColor ? s : `\x1b[38;2;${r};${g};${b}m${s}\x1b[0m`;
 const c = {
@@ -54,7 +55,9 @@ async function checkBunVersion(): Promise<boolean> {
   const current = ((Bun.version ?? "0.0.0") as string).split("-")[0] ?? "0.0.0";
   if (!versionGte(current, MIN_BUN_VERSION)) {
     console.error(
-      c.red(`Warning: Bun ${current} may be too old. Wio recommends Bun >= ${MIN_BUN_VERSION}.`),
+      c.red(
+        `Warning: Bun ${current} may be too old. Wio recommends Bun >= ${MIN_BUN_VERSION}.`,
+      ),
     );
     console.error(c.dim("  Install the latest: https://bun.sh\n"));
     return false;
@@ -112,13 +115,15 @@ function validateProjectName(name: string): string | null {
   if (name === ".") return null; // special case, handled separately
   const trimmed = name.trim();
   if (!trimmed) return "Project name cannot be empty.";
-  if (trimmed !== name) return "Project name cannot have leading or trailing spaces.";
+  if (trimmed !== name)
+    return "Project name cannot have leading or trailing spaces.";
   // Allow: letters, numbers, hyphens, underscores
   if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
     return "Project name can only contain letters, numbers, hyphens, and underscores.";
   }
   if (/^-/.test(trimmed)) return "Project name cannot start with a hyphen.";
-  if (trimmed.length > 50) return "Project name must be 50 characters or fewer.";
+  if (trimmed.length > 50)
+    return "Project name must be 50 characters or fewer.";
   return null;
 }
 
@@ -149,13 +154,17 @@ async function runRemove(args: string[]): Promise<void> {
 
   if (!hasWioYaml) {
     console.error(c.red("Error: No wio.yaml found in current directory."));
-    console.error(c.dim("\nRun this command from your Wio project directory.\n"));
+    console.error(
+      c.dim("\nRun this command from your Wio project directory.\n"),
+    );
     process.exit(1);
   }
 
   const force = args.includes("--force") || args.includes("-f");
   if (!force && process.stdin.isTTY) {
-    const confirm = await prompt("Remove wio.yaml and AGENTS.md from this directory? [y/N] ");
+    const confirm = await prompt(
+      "Remove wio.yaml and AGENTS.md from this directory? [y/N] ",
+    );
     if (!/^[yY]/.test(confirm)) {
       console.log(c.dim("Cancelled."));
       process.exit(0);
@@ -190,12 +199,16 @@ async function runStatus(): Promise<void> {
       const config = YAML.parse(
         (await readFile(`${cwd}/wio.yaml`)).toString(),
       ) as { name?: string };
-      console.log(`\n  ${c.dim("Project name:")} ${config.name ?? "(not set)"}`);
+      console.log(
+        `\n  ${c.dim("Project name:")} ${config.name ?? "(not set)"}`,
+      );
     } catch {
       console.log(`\n  ${c.yellow("wio.yaml present but could not parse")}`);
     }
   } else {
-    console.log(`\n${c.dim("  Not a Wio project. Run 'wio init' to create one.")}\n`);
+    console.log(
+      `\n${c.dim("  Not a Wio project. Run 'wio init' to create one.")}\n`,
+    );
   }
 }
 
@@ -206,14 +219,22 @@ async function runPush(): Promise<void> {
 
   if (!(await exists(`${cwd}/wio.yaml`))) {
     console.error(c.red("Error: No wio.yaml found in current directory."));
-    console.error(c.dim("\nRun this command from your project directory, or create a project first with:\n  wio init <project_name>\n"));
+    console.error(
+      c.dim(
+        "\nRun this command from your project directory, or create a project first with:\n  wio init <project_name>\n",
+      ),
+    );
     process.exit(1);
   }
 
-  const config = YAML.parse((await readFile(`${cwd}/wio.yaml`)).toString()) as { name?: string };
+  const config = YAML.parse((await readFile(`${cwd}/wio.yaml`)).toString()) as {
+    name?: string;
+  };
 
   if (!config.name) {
-    console.error(c.red("Error: No name found in wio.yaml. Add a 'name' field."));
+    console.error(
+      c.red("Error: No name found in wio.yaml. Add a 'name' field."),
+    );
     process.exit(1);
   }
 
@@ -234,8 +255,12 @@ async function runInit(args: string[]): Promise<void> {
         process.exit(1);
       }
     } else {
-      console.error(c.red("Error: Project name is required (non-interactive mode).\n"));
-      console.error(c.dim("Usage: wio init <project_name>\nExample: wio init my-app\n"));
+      console.error(
+        c.red("Error: Project name is required (non-interactive mode).\n"),
+      );
+      console.error(
+        c.dim("Usage: wio init <project_name>\nExample: wio init my-app\n"),
+      );
       process.exit(1);
     }
   }
@@ -243,7 +268,9 @@ async function runInit(args: string[]): Promise<void> {
   const validationError = validateProjectName(projectName);
   if (validationError) {
     console.error(c.red(`Error: ${validationError}`));
-    console.error(c.dim("  Use only letters, numbers, hyphens, and underscores.\n"));
+    console.error(
+      c.dim("  Use only letters, numbers, hyphens, and underscores.\n"),
+    );
     process.exit(1);
   }
 
@@ -256,14 +283,20 @@ async function runInit(args: string[]): Promise<void> {
 
   if (useCurrentDir) {
     if (await exists(`${cwd}/wio.yaml`)) {
-      console.error(c.red("Error: This directory already has a wio.yaml file."));
-      console.error(c.dim("  Remove it first or choose a different directory.\n"));
+      console.error(
+        c.red("Error: This directory already has a wio.yaml file."),
+      );
+      console.error(
+        c.dim("  Remove it first or choose a different directory.\n"),
+      );
       process.exit(1);
     }
   } else {
     if (await exists(projectName)) {
       console.error(c.red(`Error: Directory "${projectName}" already exists.`));
-      console.error(c.dim("  Choose a different name or remove the existing directory.\n"));
+      console.error(
+        c.dim("  Choose a different name or remove the existing directory.\n"),
+      );
       process.exit(1);
     }
     await mkdir(projectName);
@@ -275,7 +308,9 @@ async function runInit(args: string[]): Promise<void> {
   await writeFile(`${targetDir}/AGENTS.md`, agentsMd);
 
   const pathPrefix = useCurrentDir ? "" : `${projectName}/`;
-  console.log(`\n${c.green("✓")} Project "${displayName}" created successfully!\n`);
+  console.log(
+    `\n${c.green("✓")} Project "${displayName}" created successfully!\n`,
+  );
   console.log(c.dim("  Created files:"));
   console.log(`  ├── ${pathPrefix}wio.yaml   (project config)`);
   console.log(`  └── ${pathPrefix}AGENTS.md  (AI agent instructions)\n`);
@@ -296,7 +331,12 @@ const command = rawArgs[0];
 const commandArgs = rawArgs.slice(1);
 
 // No args or global help
-if (rawArgs.length === 0 || command === "help" || command === "--help" || command === "-h") {
+if (
+  rawArgs.length === 0 ||
+  command === "help" ||
+  command === "--help" ||
+  command === "-h"
+) {
   showHelp();
   process.exit(0);
 }
