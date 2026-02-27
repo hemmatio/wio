@@ -559,7 +559,7 @@
           vec4 c=texture2D(tDiffuse,vUv);
           vec2 u=(vUv-0.5)*offset; float v=1.0-dot(u,u);
           c.rgb*=mix(1.0-darkness,1.0,smoothstep(0.0,1.0,v));
-          c.rgb=pow(c.rgb,vec3(0.95))*1.05;
+          c.rgb=pow(c.rgb,vec3(0.80))*1.12;
           c.r*=1.03; c.b*=0.97;
           gl_FragColor=c;
         }`
@@ -704,8 +704,17 @@
       { dir: [0, 0, -1], corners: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
       { dir: [0, 0, 1], corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
     ];
-    // UVs for each corner of a quad: [0,0], [1,0], [1,1], [0,1]
-    const FACE_UVS = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    // Per-face UV tables.
+    // In WebGL, V=0 = bottom of texture, V=1 = top.  Our textures are drawn top→bottom in canvas
+    // (grass strip at low canvas-Y = HIGH V).  So block-top corners (world Y=1) → V=1, bottom → V=0.
+    const FACE_UVS_PER_FACE = [
+      [[0,0],[1,0],[1,1],[0,1]],  // fi=0: top (+Y)    – U=X, V=Z
+      [[0,0],[1,0],[1,1],[0,1]],  // fi=1: bottom (-Y) – fine as-is
+      [[0,0],[0,1],[1,1],[1,0]],  // fi=2: left (-X)   – V=Y (V=1 at top corner)
+      [[0,0],[0,1],[1,1],[1,0]],  // fi=3: right (+X)  – V=Y
+      [[0,0],[0,1],[1,1],[1,0]],  // fi=4: front (-Z)  – V=Y
+      [[0,0],[1,0],[1,1],[0,1]],  // fi=5: back (+Z)   – V=Y, U=X
+    ];
 
     /* Compute AO for a vertex at corner ci of face fi for block at (bx,by,bz) */
     function computeAO(bx, by, bz, fi, ci) {
@@ -762,7 +771,7 @@
               const ao = [0, 1, 2, 3].map(ci => computeAO(wx, y, wz, fi, ci));
               for (const idx of [0, 1, 2, 0, 2, 3]) {
                 const aoFactor = 0.4 + (ao[idx] / 3) * 0.6;
-                const fuv = FACE_UVS[idx];
+                const fuv = FACE_UVS_PER_FACE[fi][idx];
                 const u = uStart + fuv[0] * (uEnd - uStart);
                 const v = fuv[1];
                 target.push(
@@ -1235,49 +1244,53 @@
     /* ================================================================
        GAME LOOP
     ================================================================ */
+    let localPlayerModel = null; // created after createCharacterModel is defined
     const clock = new THREE.Clock();
 
     function update() {
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      if (locked && !isDead) {
+      if (!isDead) {
         const curH = isCrouching ? PLAYER_H_CROUCH : PLAYER_H;
+        let len = 0;
 
-        // Movement direction
-        const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-        const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-        let mx = 0, mz = 0;
-        if (keys['KeyW']) { mx += forward.x; mz += forward.z; }
-        if (keys['KeyS']) { mx -= forward.x; mz -= forward.z; }
-        if (keys['KeyA']) { mx -= right.x; mz -= right.z; }
-        if (keys['KeyD']) { mx += right.x; mz += right.z; }
-        const len = Math.sqrt(mx * mx + mz * mz);
-        if (len > 0) { mx /= len; mz /= len; }
+        // Only accept movement input when pointer is locked (not in chat)
+        if (locked && !chatOpen) {
+          // Movement direction
+          const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+          const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+          let mx = 0, mz = 0;
+          if (keys['KeyW']) { mx += forward.x; mz += forward.z; }
+          if (keys['KeyS']) { mx -= forward.x; mz -= forward.z; }
+          if (keys['KeyA']) { mx -= right.x; mz -= right.z; }
+          if (keys['KeyD']) { mx += right.x; mz += right.z; }
+          len = Math.sqrt(mx * mx + mz * mz);
+          if (len > 0) { mx /= len; mz /= len; }
 
-        // Can't sprint while crouching or going backward
-        if (isCrouching || !keys['KeyW']) isSprinting = false;
+          // Can't sprint while crouching or going backward
+          if (isCrouching || !keys['KeyW']) isSprinting = false;
 
-        let speedMult = 1;
-        if (isSprinting) speedMult = SPRINT_MULT;
-        else if (isCrouching) speedMult = CROUCH_MULT;
-        const spd = MOVE_SPEED * speedMult * dt;
+          let speedMult = 1;
+          if (isSprinting) speedMult = SPRINT_MULT;
+          else if (isCrouching) speedMult = CROUCH_MULT;
+          const spd = MOVE_SPEED * speedMult * dt;
 
-        // Horizontal movement
-        const dxMove = mx * spd, dzMove = mz * spd;
+          // Horizontal movement
+          const dxMove = mx * spd, dzMove = mz * spd;
 
-        if (isCrouching && onGround) {
-          // Edge hold: prevent walking off edges
-          if (!wouldFallOff(playerPos, 'x', dxMove, curH)) moveAxis(playerPos, 'x', dxMove, curH);
-          if (!wouldFallOff(playerPos, 'z', dzMove, curH)) moveAxis(playerPos, 'z', dzMove, curH);
-        } else {
-          moveAxis(playerPos, 'x', dxMove, curH);
-          moveAxis(playerPos, 'z', dzMove, curH);
+          if (isCrouching && onGround) {
+            if (!wouldFallOff(playerPos, 'x', dxMove, curH)) moveAxis(playerPos, 'x', dxMove, curH);
+            if (!wouldFallOff(playerPos, 'z', dzMove, curH)) moveAxis(playerPos, 'z', dzMove, curH);
+          } else {
+            moveAxis(playerPos, 'x', dxMove, curH);
+            moveAxis(playerPos, 'z', dzMove, curH);
+          }
+
+          // Jump
+          if (keys['Space'] && onGround) { velY = JUMP_VEL; onGround = false; }
         }
 
-        // Jump
-        if (keys['Space'] && onGround) { velY = JUMP_VEL; onGround = false; }
-
-        // Gravity
+        // Gravity always runs (even during chat)
         velY -= GRAVITY * dt;
         const newY = playerPos.y + velY * dt;
 
@@ -1315,22 +1328,24 @@
           takeDamage(MAX_HEALTH); // instant death
         }
 
-        // Camera
+        // Camera always follows player (even during chat)
         const eyeOffset = isCrouching ? -0.3 : 0;
         camera.position.set(playerPos.x, playerPos.y + eyeOffset, playerPos.z);
         camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
 
-        // Sprint FOV
-        const targetFov = isSprinting ? baseFov + 10 : baseFov;
-        camera.fov += (targetFov - camera.fov) * 0.1;
-        camera.updateProjectionMatrix();
+        if (locked && !chatOpen) {
+          // Sprint FOV
+          const targetFov = isSprinting ? baseFov + 10 : baseFov;
+          camera.fov += (targetFov - camera.fov) * 0.1;
+          camera.updateProjectionMatrix();
 
-        // Highlight
-        const target = getTargetBlock();
-        if (target) {
-          const { x, y, z } = target.breakPos;
-          hlMesh.position.set(x + .5, y + .5, z + .5); hlMesh.visible = true;
-        } else hlMesh.visible = false;
+          // Highlight
+          const target = getTargetBlock();
+          if (target) {
+            const { x, y, z } = target.breakPos;
+            hlMesh.position.set(x + .5, y + .5, z + .5); hlMesh.visible = true;
+          } else hlMesh.visible = false;
+        }
 
         // HUD
         const stateLabel = isSprinting ? '  [SPRINT]' : isCrouching ? '  [CROUCH]' : '';
@@ -1343,6 +1358,14 @@
 
       // Punch animation decay
       if (punchAnim > 0) punchAnim = Math.max(0, punchAnim - dt * 6);
+
+      // Sync local player body model for self-shadow
+      if (localPlayerModel) {
+        const curH = isCrouching ? PLAYER_H_CROUCH : PLAYER_H;
+        localPlayerModel.position.set(playerPos.x, playerPos.y - curH, playerPos.z);
+        localPlayerModel.rotation.y = yaw + Math.PI;
+        localPlayerModel.scale.y = isCrouching ? 0.8 : 1.0;
+      }
 
       // Update render distance chunks
       updateLoadedChunks();
@@ -1358,36 +1381,69 @@
     }
 
     /* ================================================================
+       PLAYER SKIN MATERIAL (shared by all models + HUD arm)
+    ================================================================ */
+    const playerSkinMat = new THREE.MeshLambertMaterial({
+      map: buildSteveTexture()
+    });
+
+    /* ================================================================
        HELD ITEM (HAND/BLOCK) – HUD overlay
     ================================================================ */
     const hudScene = new THREE.Scene();
     const hudCamera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.01, 10);
     hudCamera.position.set(0, 0, 0);
-    hudScene.add(new THREE.AmbientLight(0xffffff, 0.7));
-    const hudSun = new THREE.DirectionalLight(0xffffff, 0.9);
-    hudSun.position.set(1, 2, 1); hudScene.add(hudSun);
+    hudScene.add(new THREE.AmbientLight(0xffffff, 0.3));
+    const hudSun = new THREE.DirectionalLight(0xffffff, 1.3);
+    hudSun.position.set(2, 3, 1);
+    hudSun.castShadow = true;
+    hudSun.shadow.mapSize.width = 512; hudSun.shadow.mapSize.height = 512;
+    hudSun.shadow.camera.near = 0.01; hudSun.shadow.camera.far = 6;
+    hudSun.shadow.camera.left = -2; hudSun.shadow.camera.right = 2;
+    hudSun.shadow.camera.top = 2; hudSun.shadow.camera.bottom = -2;
+    hudScene.add(hudSun);
 
-    // Block mesh for holding
-    const handBlockGeo = new THREE.BoxGeometry(0.35, 0.35, 0.35);
-    const handBlockMat = new THREE.MeshLambertMaterial({ color: BLOCK_TYPES[1].color });
+    // Build UVs for held block from the atlas (6 faces, each mapped to the correct atlas slot)
+    function applyHandBlockUVs(geo, blockId) {
+      const uvAttr = geo.attributes.uv;
+      const arr = uvAttr.array;
+      // BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z → right, left, top, bottom, front, back
+      const faceTypes = [2, 2, 0, 1, 2, 2]; // side, side, top, bottom, side, side
+      for (let fi = 0; fi < 6; fi++) {
+        const slot = getTexSlot(blockId, faceTypes[fi]);
+        const u0 = slot / ATLAS_COLS, u1 = (slot + 1) / ATLAS_COLS;
+        const base = fi * 8;
+        arr[base + 0] = u0; arr[base + 1] = 1;
+        arr[base + 2] = u1; arr[base + 3] = 1;
+        arr[base + 4] = u0; arr[base + 5] = 0;
+        arr[base + 6] = u1; arr[base + 7] = 0;
+      }
+      uvAttr.needsUpdate = true;
+    }
+
+    // Block mesh for holding — uses atlas texture
+    const handBlockGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
+    applyHandBlockUVs(handBlockGeo, 1); // default grass
+    const handBlockMat = new THREE.MeshLambertMaterial({ map: atlasTexture });
     const handBlockMesh = new THREE.Mesh(handBlockGeo, handBlockMat);
-    handBlockMesh.position.set(0.55, -0.42, -0.7);
+    handBlockMesh.position.set(0.44, -0.24, -0.7);
     handBlockMesh.rotation.set(0.3, -0.5, 0.15);
+    handBlockMesh.castShadow = true; handBlockMesh.receiveShadow = true;
     hudScene.add(handBlockMesh);
 
-    // Fist mesh (skin-colored arm)
+    // Fist mesh — proportionally correct Minecraft-style arm (4px wide out of 64px skin = ~10% screen)
     const fistGroup = new THREE.Group();
-    const skinMat = new THREE.MeshLambertMaterial({ color: 0xd4a574 });
-    const armGeo = new THREE.BoxGeometry(0.2, 0.55, 0.2);
-    const armMesh = new THREE.Mesh(armGeo, skinMat);
-    armMesh.position.set(0, -0.15, 0);
+    const armGeo = new THREE.BoxGeometry(0.10, 0.38, 0.10);
+    skinUV(armGeo, [
+      [40, 20, 4, 12], [48, 20, 4, 12],  // +X=outer, -X=inner (corrected for first-person view)
+      [44, 16, 4, 4],  [48, 16, 4, 4],
+      [44, 20, 4, 12], [52, 20, 4, 12],
+    ]);
+    const armMesh = new THREE.Mesh(armGeo, playerSkinMat);
+    armMesh.castShadow = true; armMesh.receiveShadow = true;
     fistGroup.add(armMesh);
-    const handCubeGeo = new THREE.BoxGeometry(0.22, 0.15, 0.25);
-    const handCubeMesh = new THREE.Mesh(handCubeGeo, skinMat);
-    handCubeMesh.position.set(0, 0.15, 0.02);
-    fistGroup.add(handCubeMesh);
-    fistGroup.position.set(0.55, -0.35, -0.7);
-    fistGroup.rotation.set(-0.3, -0.4, 0.1);
+    fistGroup.position.set(0.46, -0.35, -0.65);
+    fistGroup.rotation.set(0.05, -0.3, 0.05);
     hudScene.add(fistGroup);
 
     let handBob = 0;
@@ -1400,12 +1456,16 @@
 
       if (isFist) {
         const swing = punchAnim * 1.2;
-        fistGroup.position.y = -0.35 + Math.sin(handBob) * 0.015;
-        fistGroup.rotation.x = -0.3 - swing;
+        fistGroup.position.y = -0.35 + Math.sin(handBob) * 0.012;
+        fistGroup.rotation.x = 0.05 - swing;
         fistGroup.rotation.z = 0.1 + Math.sin(handBob * 0.7) * 0.02;
       } else {
-        handBlockMat.color.setHex(BLOCK_TYPES[selectedSlot].color);
-        handBlockMesh.position.y = -0.42 + Math.sin(handBob) * 0.015;
+        const blockId = BLOCK_TYPES[selectedSlot].id;
+        if (handBlockMesh.userData.lastBlockId !== blockId) {
+          handBlockMesh.userData.lastBlockId = blockId;
+          applyHandBlockUVs(handBlockMesh.geometry, blockId);
+        }
+        handBlockMesh.position.y = -0.24 + Math.sin(handBob) * 0.012;
         handBlockMesh.rotation.z = 0.15 + Math.sin(handBob * 0.7) * 0.02;
       }
 
@@ -1466,52 +1526,222 @@
     const connText = document.getElementById('connText');
 
     /* ── Minecraft-style player model ── */
-    const SKIN_COLOR = 0xc8a07e;
     const IFRAME_MS = 500; // invincibility frames duration
+
+    /* Draws the classic Steve skin onto a 64×64 canvas with accurate colours.
+       No network request — works without any CORS issues. */
+    function buildSteveTexture() {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const f  = (x,y,w,h,col) => { ctx.fillStyle = col; ctx.fillRect(x,y,w,h); };
+      const px = (x,y,col)     => f(x,y,1,1,col);
+
+      // ── Palette (canonical Steve colours) ──────────────────────────
+      const SK = '#c8a07e'; // skin
+      const SD = '#b08060'; // skin shadow / nose
+      const HR = '#5c3d1a'; // hair
+      const HD = '#3d2510'; // hair dark
+      const EW = '#f9f9f9'; // eye white
+      const EP = '#1a0a00'; // eye pupil
+      const BD = '#7a4c24'; // beard stubble
+      const SH = '#1071b5'; // shirt blue
+      const SS = '#0c5a8f'; // shirt shadow
+      const PA = '#1c2780'; // pants blue
+      const PS = '#141c60'; // pants shadow
+      const BO = '#201008'; // boots dark
+
+      // ── HEAD ───────────────────────────────────────────────────────
+      // top (8,0)
+      f(8,0,8,8,HR); px(10,1,HD); px(13,1,HD); px(11,2,HD); px(14,3,HD);
+      // bottom (16,0) – underside of head = skin
+      f(16,0,8,8,SK);
+      // right side (0,8)
+      f(0,8,8,8,SK); f(0,8,8,2,HR); px(0,10,HR); px(7,10,HR);
+      // face front (8,8) – the iconic Steve face
+      f(8,8,8,8,SK);
+      f(8,8,8,2,HR);                         // hair rows
+      px(8,10,HR); px(15,10,HR);             // hair on temples
+      f(9,11,2,2,EW); f(13,11,2,2,EW);      // eye whites
+      px(10,12,EP); px(13,12,EP);            // pupils (inner-bottom of each eye)
+      px(11,13,SD); px(12,13,SD);            // nose
+      px(9,13,BD); px(14,13,BD);             // cheek stubble
+      f(9,14,6,1,BD);                        // beard row 1
+      px(10,14,HD); px(13,14,HD);            // darker beard spots
+      f(9,15,6,1,BD); px(11,15,SK); px(12,15,SK); // beard row 2 with gap (mouth)
+      // left side (16,8)
+      f(16,8,8,8,SK); f(16,8,8,2,HR); px(16,10,HR); px(23,10,HR);
+      // back (24,8)
+      f(24,8,8,8,HR); f(26,10,4,4,HD);
+
+      // ── BODY ───────────────────────────────────────────────────────
+      f(20,16,8,4,SS);  f(28,16,8,4,SS);    // top / bottom faces
+      f(16,20,4,12,SS);                      // right side
+      f(20,20,8,12,SH); px(23,20,SS); px(24,20,SS); // front + collar
+      f(28,20,4,12,SS);                      // left side
+      f(32,20,8,12,SH);                      // back
+
+      // ── RIGHT ARM (x40-56, y16-32) ─────────────────────────────────
+      f(44,16,4,4,SS); f(48,16,4,4,SK);     // top / bottom (hand skin)
+      f(40,20,4,8,SS); f(40,28,4,4,SK);     // outer side: sleeve + hand skin
+      f(44,20,4,8,SH); f(44,28,4,4,SK);     // front: sleeve + hand
+      f(48,20,4,8,SS); f(48,28,4,4,SK);     // inner side + hand
+      f(52,20,4,8,SH); f(52,28,4,4,SK);     // back: sleeve + hand
+
+      // ── LEFT ARM (x32-48, y48-64) ──────────────────────────────────
+      f(36,48,4,4,SS); f(40,48,4,4,SK);
+      f(32,52,4,12,SS);
+      f(36,52,4,8,SH); f(36,60,4,4,SK);
+      f(40,52,4,8,SS); f(40,60,4,4,SK);
+      f(44,52,4,8,SH); f(44,60,4,4,SK);
+
+      // ── RIGHT LEG (x0-16, y16-32) ──────────────────────────────────
+      f(4,16,4,4,PS);  f(8,16,4,4,BO);      // top / bottom
+      f(0,20,4,12,PS);                       // outer side
+      f(4,20,4,8,PA);  f(4,28,4,4,BO);      // front: pants + boot
+      f(8,20,4,8,PS);  f(8,28,4,4,BO);      // inner side + boot
+      f(12,20,4,8,PA); f(12,28,4,4,BO);     // back
+
+      // ── LEFT LEG (x16-32, y48-64) ──────────────────────────────────
+      f(20,48,4,4,PS); f(24,48,4,4,BO);
+      f(16,52,4,12,PS);
+      f(20,52,4,8,PA); f(20,60,4,4,BO);
+      f(24,52,4,8,PS); f(24,60,4,4,BO);
+      f(28,52,4,8,PA); f(28,60,4,4,BO);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    /* UV helper: given a face rect in 64×64 UV space, return [u0,v0, u1,v0, u1,v1, u0,v1] */
+    function skinUV(geo, faceUVs) {
+      // faceUVs: array of 6 faces, each [x,y,w,h] in pixel coords on 64×64 skin
+      // Three.js BoxGeometry face order: +X (right), -X (left), +Y (top), -Y (bottom), +Z (front), -Z (back)
+      const uvAttr = geo.attributes.uv;
+      const S = 64;
+      // BoxGeometry has 4 verts per face × 6 faces = 24 verts, each with 2 UV floats
+      // Vert order per face (from Three.js source): TL, TR, BL, BR (CCW triangles)
+      // But stored as 2 triangles: [TL,TR,BL] and [TR,BR,BL] → 6 index entries but 4 unique verts
+      // The UV buffer has 4 entries per face in BoxGeometry
+      const arr = uvAttr.array;
+      for (let fi = 0; fi < 6; fi++) {
+        const [px, py, pw, ph] = faceUVs[fi];
+        const u0 = px / S, u1 = (px + pw) / S;
+        const v0 = 1 - py / S, v1 = 1 - (py + ph) / S;
+        const base = fi * 8; // 4 verts × 2 floats
+        // TL, TR, BL, BR
+        arr[base + 0] = u0; arr[base + 1] = v0; // TL
+        arr[base + 2] = u1; arr[base + 3] = v0; // TR
+        arr[base + 4] = u0; arr[base + 5] = v1; // BL
+        arr[base + 6] = u1; arr[base + 7] = v1; // BR
+      }
+      uvAttr.needsUpdate = true;
+    }
 
     function createCharacterModel(color) {
       const group = new THREE.Group();
-      const shirtMat = new THREE.MeshLambertMaterial({ color });
-      const pantsMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(color).multiplyScalar(0.6) });
-      const skinMat = new THREE.MeshLambertMaterial({ color: SKIN_COLOR });
+      const skinMat = playerSkinMat;
 
-      // Head (8×8×8 px = 0.5×0.5×0.5 blocks) — skin color
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), skinMat);
+      // Head
+      const headGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+      // face order: +X(right), -X(left), +Y(top), -Y(bottom), +Z(front), -Z(back)
+      skinUV(headGeo, [
+        [16, 8, 8, 8],  // right
+        [0, 8, 8, 8],   // left
+        [8, 0, 8, 8],   // top
+        [16, 0, 8, 8],  // bottom
+        [8, 8, 8, 8],   // front (face)
+        [24, 8, 8, 8],  // back
+      ]);
+      const head = new THREE.Mesh(headGeo, skinMat);
       head.position.y = 1.75;
+      head.castShadow = true; head.receiveShadow = true;
       group.add(head);
 
-      // Body/torso (8×12×4 px = 0.5×0.75×0.25) — shirt color
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.75, 0.25), shirtMat);
+      // Body/torso
+      const bodyGeo = new THREE.BoxGeometry(0.5, 0.75, 0.25);
+      skinUV(bodyGeo, [
+        [28, 20, 4, 12], // right
+        [16, 20, 4, 12], // left
+        [20, 16, 8, 4],  // top
+        [28, 16, 8, 4],  // bottom
+        [20, 20, 8, 12], // front
+        [32, 20, 8, 12], // back
+      ]);
+      const body = new THREE.Mesh(bodyGeo, skinMat);
       body.position.y = 1.125;
+      body.castShadow = true; body.receiveShadow = true;
       group.add(body);
 
-      // Arms (4×12×4 px = 0.25×0.75×0.25) — shirt color, pivot at shoulder
+      // Right arm
       const lArmPivot = new THREE.Group();
       lArmPivot.position.set(-0.375, 1.5, 0);
-      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.75, 0.25), shirtMat);
+      const lArmGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
+      skinUV(lArmGeo, [
+        [40, 52, 4, 12], // right
+        [32, 52, 4, 12], // left
+        [36, 48, 4, 4],  // top
+        [40, 48, 4, 4],  // bottom
+        [36, 52, 4, 12], // front
+        [44, 52, 4, 12], // back
+      ]);
+      const lArm = new THREE.Mesh(lArmGeo, skinMat);
       lArm.position.y = -0.375;
+      lArm.castShadow = true; lArm.receiveShadow = true;
       lArmPivot.add(lArm);
       group.add(lArmPivot);
 
       const rArmPivot = new THREE.Group();
       rArmPivot.position.set(0.375, 1.5, 0);
-      const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.75, 0.25), shirtMat);
+      const rArmGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
+      skinUV(rArmGeo, [
+        [48, 20, 4, 12], // right
+        [40, 20, 4, 12], // left
+        [44, 16, 4, 4],  // top
+        [48, 16, 4, 4],  // bottom
+        [44, 20, 4, 12], // front
+        [52, 20, 4, 12], // back
+      ]);
+      const rArm = new THREE.Mesh(rArmGeo, skinMat);
       rArm.position.y = -0.375;
+      rArm.castShadow = true; rArm.receiveShadow = true;
       rArmPivot.add(rArm);
       group.add(rArmPivot);
 
-      // Legs (4×12×4 px = 0.25×0.75×0.25) — pants color, pivot at hip
+      // Left leg
       const lLegPivot = new THREE.Group();
       lLegPivot.position.set(-0.125, 0.75, 0);
-      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.75, 0.25), pantsMat);
+      const lLegGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
+      skinUV(lLegGeo, [
+        [24, 52, 4, 12], // right
+        [16, 52, 4, 12], // left
+        [20, 48, 4, 4],  // top
+        [24, 48, 4, 4],  // bottom
+        [20, 52, 4, 12], // front
+        [28, 52, 4, 12], // back
+      ]);
+      const lLeg = new THREE.Mesh(lLegGeo, skinMat);
       lLeg.position.y = -0.375;
+      lLeg.castShadow = true; lLeg.receiveShadow = true;
       lLegPivot.add(lLeg);
       group.add(lLegPivot);
 
+      // Right leg
       const rLegPivot = new THREE.Group();
       rLegPivot.position.set(0.125, 0.75, 0);
-      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.75, 0.25), pantsMat);
+      const rLegGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
+      skinUV(rLegGeo, [
+        [8, 20, 4, 12],  // right
+        [0, 20, 4, 12],  // left
+        [4, 16, 4, 4],   // top
+        [8, 16, 4, 4],   // bottom
+        [4, 20, 4, 12],  // front
+        [12, 20, 4, 12], // back
+      ]);
+      const rLeg = new THREE.Mesh(rLegGeo, skinMat);
       rLeg.position.y = -0.375;
+      rLeg.castShadow = true; rLeg.receiveShadow = true;
       rLegPivot.add(rLeg);
       group.add(rLegPivot);
 
@@ -1526,6 +1756,19 @@
       };
       return group;
     }
+
+    // Local player shadow caster — body/legs on layer 1 so the main camera never
+    // renders them, but the sun shadow camera (with layer 1 enabled) casts their shadow.
+    localPlayerModel = createCharacterModel(myColor);
+    const SHADOW_LAYER = 1;
+    localPlayerModel.userData.body.layers.set(SHADOW_LAYER);
+    localPlayerModel.userData.lLegPivot.traverse(c => { if (c.isMesh) c.layers.set(SHADOW_LAYER); });
+    localPlayerModel.userData.rLegPivot.traverse(c => { if (c.isMesh) c.layers.set(SHADOW_LAYER); });
+    localPlayerModel.userData.head.visible = false;
+    localPlayerModel.userData.lArmPivot.visible = false;
+    localPlayerModel.userData.rArmPivot.visible = false;
+    sun.shadow.camera.layers.enable(SHADOW_LAYER);
+    scene.add(localPlayerModel);
 
     function addNametag(group, name) {
       const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 48;
