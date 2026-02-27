@@ -15,7 +15,8 @@ mock.module("@google/genai", () => ({
 }));
 
 // Must import AFTER the mock is set up
-const { generateText } = await import("../../src/llm/gemma");
+const { GoogleLLMSource } = await import("../../src/llm/googleLLMSource");
+const llm = new GoogleLLMSource("gemma-3-27b-it", "API_KEY");
 
 describe("generateText", () => {
   beforeEach(() => {
@@ -23,7 +24,7 @@ describe("generateText", () => {
   });
 
   it("should return the model's text response", async () => {
-    const result = await generateText("What is 2+2?");
+    const result = await llm.generateText("What is 2+2?");
 
     expect(result).toEqual({
       success: true,
@@ -36,30 +37,27 @@ describe("generateText", () => {
   });
 
   it("should return error on empty prompt", async () => {
-    const result = await generateText("");
+    const result = await llm.generateText("");
     expect(result).toEqual({
       success: false,
       error: "A non-empty 'prompt' string is required.",
-      statusCode: 400,
     });
   });
 
   it("should return error on whitespace-only prompt", async () => {
-    const result = await generateText("   ");
+    const result = await llm.generateText("   ");
     expect(result).toEqual({
       success: false,
       error: "A non-empty 'prompt' string is required.",
-      statusCode: 400,
     });
   });
 
   it("should return error when prompt exceeds max length", async () => {
     const longPrompt = "a".repeat(6768);
-    const result = await generateText(longPrompt);
+    const result = await llm.generateText(longPrompt);
     expect(result).toEqual({
       success: false,
       error: "Prompt must not exceed 6767 characters.",
-      statusCode: 400,
     });
   });
 
@@ -68,11 +66,10 @@ describe("generateText", () => {
       text: "",
     }));
 
-    const result = await generateText("Hello");
+    const result = await llm.generateText("Hello");
     expect(result).toEqual({
       success: false,
       error: "The model returned an empty response.",
-      statusCode: 500,
     });
   });
 
@@ -83,12 +80,10 @@ describe("generateText", () => {
       throw error;
     });
 
-    const result = await generateText("Hello");
+    const result = await llm.generateText("Hello");
     expect(result).toEqual({
       success: false,
-      error:
-        "The AI model is currently experiencing high traffic. Please try again later.",
-      statusCode: 503,
+      error: "Failed to generate a response from the LLM.",
     });
   });
 });

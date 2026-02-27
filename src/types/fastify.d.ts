@@ -1,4 +1,5 @@
 import { Server } from "socket.io";
+import { LLMSource } from "../llm";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -8,5 +9,6 @@ declare module "fastify" {
       InterServerEvents,
       SocketData
     >;
+    llm: LLMSource;
   }
 }
