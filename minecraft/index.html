@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Minecraft – Wio Multiplayer</title>
   <style>
     * {
@@ -20,6 +20,7 @@
 
     canvas {
       display: block;
+      touch-action: none;
     }
 
     /* ── Username modal ── */
@@ -385,6 +386,191 @@
     #damage-flash.active {
       opacity: 1;
     }
+
+    /* ── Landscape warning ── */
+    #landscape-warning {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: rgba(0, 0, 0, .95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      gap: 16px;
+      font-family: 'Courier New', monospace;
+    }
+
+    #landscape-warning .rotate-icon {
+      font-size: 56px;
+      animation: rotatePhone 2s ease-in-out infinite;
+    }
+
+    @keyframes rotatePhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(90deg); }
+    }
+
+    /* ── Mobile controls ── */
+    #mobile-controls {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    #joystick-zone {
+      position: absolute;
+      bottom: 24px;
+      left: 16px;
+      width: 120px;
+      height: 120px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #joystick-outer {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      position: relative;
+    }
+
+    #joystick-inner {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .touch-btn {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #fff;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .touch-btn:active {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    #touch-jump {
+      bottom: 100px;
+      right: 20px;
+    }
+
+    #touch-break {
+      bottom: 30px;
+      right: 90px;
+    }
+
+    #touch-place {
+      bottom: 30px;
+      right: 20px;
+    }
+
+    #touch-chat {
+      top: 10px;
+      left: 16px;
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+    }
+
+    /* ── Mobile overrides ── */
+    body.mobile-show #mobile-controls {
+      display: block;
+    }
+
+    body.mobile-show #hotbar {
+      pointer-events: auto;
+      bottom: 10px;
+    }
+
+    body.mobile-show .hotbar-slot {
+      width: 38px;
+      height: 38px;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    body.mobile-show .hotbar-slot .bp {
+      width: 22px;
+      height: 22px;
+    }
+
+    body.mobile-show .hotbar-slot .kh {
+      display: none;
+    }
+
+    body.mobile-show #lock-overlay {
+      display: none !important;
+    }
+
+    body.mobile-show #health-bar {
+      bottom: 56px;
+    }
+
+    body.mobile-show #chat-box {
+      bottom: 160px;
+      width: 240px;
+      opacity: 0.7;
+    }
+
+    body.mobile-show #chat-input-wrap.open {
+      display: flex;
+      gap: 4px;
+    }
+
+    #chat-send-btn {
+      display: none;
+      padding: 8px 14px;
+      font-size: 13px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 6px;
+      background: rgba(91, 140, 62, .7);
+      color: #fff;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    body.mobile-show #chat-send-btn {
+      display: block;
+    }
+
+    body.mobile-show #conn-status {
+      bottom: auto;
+      top: 40px;
+      right: 10px;
+    }
+
+    body.mobile-show {
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
   </style>
 </head>
 
@@ -416,7 +602,7 @@
   <div id="chat-box">
     <div id="chat-messages"></div>
     <div id="chat-input-wrap"><input type="text" id="chat-input" placeholder="Type a message…" maxlength="200"
-        autocomplete="off" /></div>
+        autocomplete="off" /><button id="chat-send-btn">Send</button></div>
   </div>
 
   <div id="conn-status">
@@ -430,6 +616,23 @@
   </div>
 
   <div id="damage-flash"></div>
+
+  <div id="landscape-warning">
+    <div class="rotate-icon">📱</div>
+    <div>Rotate your device to landscape</div>
+  </div>
+
+  <div id="mobile-controls">
+    <div id="joystick-zone">
+      <div id="joystick-outer">
+        <div id="joystick-inner"></div>
+      </div>
+    </div>
+    <div class="touch-btn" id="touch-jump">⬆</div>
+    <div class="touch-btn" id="touch-break">⛏</div>
+    <div class="touch-btn" id="touch-place">+</div>
+    <div class="touch-btn" id="touch-chat">💬</div>
+  </div>
 
   <script type="importmap">
 { "imports": {
@@ -479,6 +682,12 @@
     ];
     const BLOCK_MAP = {};
     BLOCK_TYPES.forEach(b => BLOCK_MAP[b.id] = b);
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+    let mobileJoyX = 0, mobileJoyY = 0;
+    let mobileJump = false;
+    if (isMobile) document.body.classList.add('mobile-show');
 
     /* ================================================================
        NOISE
@@ -1024,7 +1233,8 @@
       deathScreen.style.display = 'none';
       playerPos.set(spawnX + 0.5, spawnH + 5 + PLAYER_H, spawnZ + 0.5);
       velY = 0; fallStartY = null;
-      renderer.domElement.requestPointerLock();
+      if (isMobile) { locked = true; crosshair.style.display = 'block'; }
+      else renderer.domElement.requestPointerLock();
       // Tell others we respawned
       wio.ws.emit('player-respawn', { id: myId, pos: { x: playerPos.x, y: playerPos.y, z: playerPos.z } });
     }
@@ -1040,8 +1250,13 @@
     function startGame() {
       myName = nameInput.value.trim() || 'Steve';
       usernameModal.style.display = 'none';
-      lockOverlay.style.display = 'flex';
-      // Announce join now that we have a name (onConnect may have fired before name was set)
+      if (isMobile) {
+        locked = true;
+        crosshair.style.display = 'block';
+        lockOverlay.style.display = 'none';
+      } else {
+        lockOverlay.style.display = 'flex';
+      }
       if (wio.ws.connected) {
         wio.ws.emit('player-join', { id: myId, color: myColor, name: myName, pos: playerPos, yaw });
       }
@@ -1057,7 +1272,10 @@
     const crosshair = document.getElementById('crosshair');
     let locked = false;
 
-    lockOverlay.addEventListener('click', () => renderer.domElement.requestPointerLock());
+    lockOverlay.addEventListener('click', () => {
+      if (isMobile) { locked = true; crosshair.style.display = 'block'; lockOverlay.style.display = 'none'; }
+      else renderer.domElement.requestPointerLock();
+    });
     document.addEventListener('pointerlockchange', () => {
       locked = !!document.pointerLockElement;
       if (!chatOpen && !isDead) {
@@ -1071,6 +1289,148 @@
       pitch -= e.movementY * 0.002;
       pitch = Math.max(-1.55, Math.min(1.55, pitch));
     });
+
+    /* ================================================================
+       MOBILE TOUCH CONTROLS
+    ================================================================ */
+    if (isMobile) {
+      const joystickZone = document.getElementById('joystick-zone');
+      const joystickInner = document.getElementById('joystick-inner');
+      let joyTouchId = null, joyCenterX = 0, joyCenterY = 0;
+      let lookTouchId = null, lookLastX = 0, lookLastY = 0;
+
+      const landscapeWarning = document.getElementById('landscape-warning');
+      function checkOrientation() {
+        const isPortrait = window.innerHeight > window.innerWidth;
+        landscapeWarning.style.display = isPortrait ? 'flex' : 'none';
+      }
+      window.addEventListener('resize', checkOrientation);
+      checkOrientation();
+
+      function isMobileControl(el) {
+        return el && (el.closest('#joystick-zone') || el.closest('.touch-btn') ||
+          el.closest('.hotbar-slot') || el.closest('#username-modal') ||
+          el.closest('#death-screen') || el.closest('#chat-input-wrap') ||
+          el.closest('#landscape-warning') || el.closest('#chat-send-btn'));
+      }
+
+      document.addEventListener('touchstart', e => {
+        for (const touch of e.changedTouches) {
+          const el = document.elementFromPoint(touch.clientX, touch.clientY);
+          if (el && el.closest('#joystick-zone')) {
+            e.preventDefault();
+            joyTouchId = touch.identifier;
+            const rect = joystickZone.getBoundingClientRect();
+            joyCenterX = rect.left + rect.width / 2;
+            joyCenterY = rect.top + rect.height / 2;
+          } else if (!isMobileControl(el) && lookTouchId === null && locked && !isDead) {
+            lookTouchId = touch.identifier;
+            lookLastX = touch.clientX;
+            lookLastY = touch.clientY;
+          }
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchmove', e => {
+        for (const touch of e.changedTouches) {
+          if (touch.identifier === joyTouchId) {
+            e.preventDefault();
+            let dx = touch.clientX - joyCenterX;
+            let dy = touch.clientY - joyCenterY;
+            const maxDist = 45;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist > maxDist) { dx = dx / dist * maxDist; dy = dy / dist * maxDist; }
+            joystickInner.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+            mobileJoyX = dx / maxDist;
+            mobileJoyY = dy / maxDist;
+          }
+          if (touch.identifier === lookTouchId) {
+            e.preventDefault();
+            const dx = touch.clientX - lookLastX;
+            const dy = touch.clientY - lookLastY;
+            yaw -= dx * 0.004;
+            pitch -= dy * 0.004;
+            pitch = Math.max(-1.55, Math.min(1.55, pitch));
+            lookLastX = touch.clientX;
+            lookLastY = touch.clientY;
+          }
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchend', e => {
+        for (const touch of e.changedTouches) {
+          if (touch.identifier === joyTouchId) {
+            joyTouchId = null;
+            mobileJoyX = 0;
+            mobileJoyY = 0;
+            joystickInner.style.transform = 'translate(-50%, -50%)';
+          }
+          if (touch.identifier === lookTouchId) {
+            lookTouchId = null;
+          }
+        }
+      });
+
+      document.getElementById('touch-jump').addEventListener('touchstart', e => {
+        e.preventDefault();
+        mobileJump = true;
+      });
+      document.getElementById('touch-jump').addEventListener('touchend', e => {
+        mobileJump = false;
+      });
+
+      document.getElementById('touch-break').addEventListener('touchstart', e => {
+        e.preventDefault();
+        if (!locked || isDead) return;
+        const currentType = BLOCK_TYPES[selectedSlot];
+        if (currentType.isFist) {
+          punchAnim = 1;
+          const hitPeer = tryPunchPlayer();
+          if (!hitPeer) {
+            const target = getTargetBlock();
+            if (target) {
+              const { x, y, z } = target.breakPos;
+              if (getBlock(x, y, z) !== 8) {
+                setBlock(x, y, z, 0);
+                wio.ws.emit('block-change', { x, y, z, t: 0 });
+              }
+            }
+          }
+        } else {
+          const target = getTargetBlock();
+          if (target) {
+            const { x, y, z } = target.breakPos;
+            if (getBlock(x, y, z) !== 8) {
+              setBlock(x, y, z, 0);
+              wio.ws.emit('block-change', { x, y, z, t: 0 });
+            }
+          }
+        }
+      });
+
+      document.getElementById('touch-place').addEventListener('touchstart', e => {
+        e.preventDefault();
+        if (!locked || isDead) return;
+        const currentType = BLOCK_TYPES[selectedSlot];
+        if (currentType.isFist) return;
+        const target = getTargetBlock();
+        if (!target) return;
+        const { x, y, z } = target.placePos;
+        if (wouldOverlapPlayer(x, y, z)) return;
+        setBlock(x, y, z, currentType.id);
+        wio.ws.emit('block-change', { x, y, z, t: currentType.id });
+      });
+
+      document.getElementById('touch-chat').addEventListener('touchstart', e => {
+        e.preventDefault();
+        if (isDead) return;
+        if (chatOpen) {
+          mobileSendChat();
+        } else {
+          openChat();
+        }
+      });
+    }
 
     /* ================================================================
        CHAT
@@ -1087,17 +1447,21 @@
     function closeChat() {
       chatOpen = false; chatInputWrap.classList.remove('open'); chatInput.value = '';
       lockOverlay.style.display = 'none';
+      chatInput.blur();
+    }
+    function mobileSendChat() {
+      const text = chatInput.value.trim();
+      if (text) { addChatMsg(myName, text); wio.ws.emit('chat', { id: myId, name: myName, text }); }
+      closeChat();
+      if (!isMobile) renderer.domElement.requestPointerLock();
     }
     chatInput.addEventListener('keydown', e => {
       e.stopPropagation();
-      if (e.key === 'Enter') {
-        const text = chatInput.value.trim();
-        if (text) { addChatMsg(myName, text); wio.ws.emit('chat', { id: myId, name: myName, text }); }
-        closeChat(); renderer.domElement.requestPointerLock();
-      }
-      if (e.key === 'Escape') { closeChat(); renderer.domElement.requestPointerLock(); }
+      if (e.key === 'Enter') { mobileSendChat(); }
+      if (e.key === 'Escape') { closeChat(); if (!isMobile) renderer.domElement.requestPointerLock(); }
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && chatOpen) closeChat(); });
+    document.getElementById('chat-send-btn').addEventListener('click', () => { mobileSendChat(); });
 
     function addChatMsg(name, text, system) {
       const el = document.createElement('div');
@@ -1152,6 +1516,7 @@
     let punchAnim = 0; // for fist swing animation
 
     renderer.domElement.addEventListener('mousedown', e => {
+      if (isMobile) return;
       if (!locked || isDead) return;
       const currentType = BLOCK_TYPES[selectedSlot];
 
@@ -1264,6 +1629,11 @@
           if (keys['KeyS']) { mx -= forward.x; mz -= forward.z; }
           if (keys['KeyA']) { mx -= right.x; mz -= right.z; }
           if (keys['KeyD']) { mx += right.x; mz += right.z; }
+          if (isMobile) {
+            const dead = 0.15;
+            if (Math.abs(mobileJoyY) > dead) { mx -= forward.x * mobileJoyY; mz -= forward.z * mobileJoyY; }
+            if (Math.abs(mobileJoyX) > dead) { mx += right.x * mobileJoyX; mz += right.z * mobileJoyX; }
+          }
           len = Math.sqrt(mx * mx + mz * mz);
           if (len > 0) { mx /= len; mz /= len; }
 
@@ -1287,7 +1657,7 @@
           }
 
           // Jump
-          if (keys['Space'] && onGround) { velY = JUMP_VEL; onGround = false; }
+          if ((keys['Space'] || mobileJump) && onGround) { velY = JUMP_VEL; onGround = false; }
         }
 
         // Gravity always runs (even during chat)
@@ -1500,6 +1870,7 @@
         const h = document.createElement('div');
         h.className = 'kh'; h.textContent = i + 1;
         slot.appendChild(h);
+        slot.addEventListener('click', () => { selectedSlot = i; buildHotbar(); });
         hotbarEl.appendChild(slot);
       });
       const cur = displayTypes[selectedSlot];
