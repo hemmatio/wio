@@ -1,768 +1,835 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Minecraft – Wio Multiplayer</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Minecraft – Wio Multiplayer</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+      body {
+        overflow: hidden;
+        background: #000;
+        font-family: "Courier New", monospace;
+      }
 
-    body {
-      overflow: hidden;
-      background: #000;
-      font-family: 'Courier New', monospace;
-    }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
 
-    canvas {
-      display: block;
-      touch-action: none;
-    }
+      /* ── Username modal ── */
+      #username-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        background: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(10px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        color: #fff;
+      }
 
-    /* ── Username modal ── */
-    #username-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: rgba(0, 0, 0, .8);
-      backdrop-filter: blur(10px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      color: #fff;
-    }
+      #username-modal h1 {
+        font-size: 36px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      }
 
-    #username-modal h1 {
-      font-size: 36px;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
-    }
+      #username-modal input {
+        padding: 12px 20px;
+        font-size: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        outline: none;
+        width: 280px;
+        text-align: center;
+        font-family: inherit;
+      }
 
-    #username-modal input {
-      padding: 12px 20px;
-      font-size: 18px;
-      border: 2px solid rgba(255, 255, 255, .2);
-      border-radius: 8px;
-      background: rgba(255, 255, 255, .1);
-      color: #fff;
-      outline: none;
-      width: 280px;
-      text-align: center;
-      font-family: inherit;
-    }
+      #username-modal input::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
 
-    #username-modal input::placeholder {
-      color: rgba(255, 255, 255, .4);
-    }
+      #username-modal input:focus {
+        border-color: rgba(255, 255, 255, 0.5);
+      }
 
-    #username-modal input:focus {
-      border-color: rgba(255, 255, 255, .5);
-    }
+      #username-modal button {
+        padding: 12px 40px;
+        font-size: 16px;
+        border: none;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #5b8c3e, #3a7d2e);
+        color: #fff;
+        cursor: pointer;
+        font-weight: 700;
+        font-family: inherit;
+        transition: transform 0.1s;
+      }
 
-    #username-modal button {
-      padding: 12px 40px;
-      font-size: 16px;
-      border: none;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #5b8c3e, #3a7d2e);
-      color: #fff;
-      cursor: pointer;
-      font-weight: 700;
-      font-family: inherit;
-      transition: transform .1s;
-    }
+      #username-modal button:hover {
+        transform: scale(1.03);
+      }
 
-    #username-modal button:hover {
-      transform: scale(1.03);
-    }
+      /* ── Lock overlay ── */
+      #lock-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(6px);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 22px;
+        gap: 12px;
+        cursor: pointer;
+      }
 
-    /* ── Lock overlay ── */
-    #lock-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: rgba(0, 0, 0, .55);
-      backdrop-filter: blur(6px);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 22px;
-      gap: 12px;
-      cursor: pointer;
-    }
+      #lock-overlay span {
+        font-size: 14px;
+        opacity: 0.6;
+      }
 
-    #lock-overlay span {
-      font-size: 14px;
-      opacity: .6;
-    }
+      /* ── HUD ── */
+      #hud {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        pointer-events: none;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        padding: 14px 20px;
+        color: #fff;
+        font-size: 13px;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+      }
 
-    /* ── HUD ── */
-    #hud {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      pointer-events: none;
-      z-index: 10;
-      display: flex;
-      justify-content: space-between;
-      padding: 14px 20px;
-      color: #fff;
-      font-size: 13px;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, .8);
-    }
+      #hud-left,
+      #hud-right {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
 
-    #hud-left,
-    #hud-right {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+      /* ── Health bar ── */
+      #health-bar {
+        position: fixed;
+        bottom: 78px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 2px;
+        z-index: 11;
+        pointer-events: none;
+      }
 
-    /* ── Health bar ── */
-    #health-bar {
-      position: fixed;
-      bottom: 78px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 2px;
-      z-index: 11;
-      pointer-events: none;
-    }
+      .heart {
+        width: 18px;
+        height: 18px;
+        font-size: 16px;
+        line-height: 18px;
+        text-align: center;
+        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+        transition: transform 0.15s;
+      }
 
-    .heart {
-      width: 18px;
-      height: 18px;
-      font-size: 16px;
-      line-height: 18px;
-      text-align: center;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6));
-      transition: transform .15s;
-    }
+      .heart.damage {
+        transform: scale(1.3);
+      }
 
-    .heart.damage {
-      transform: scale(1.3);
-    }
+      /* ── Crosshair ── */
+      #crosshair {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: 24px;
+        height: 24px;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 10;
+        display: none;
+      }
 
-    /* ── Crosshair ── */
-    #crosshair {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      width: 24px;
-      height: 24px;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 10;
-      display: none;
-    }
+      #crosshair::before,
+      #crosshair::after {
+        content: "";
+        position: absolute;
+        background: rgba(255, 255, 255, 0.7);
+      }
 
-    #crosshair::before,
-    #crosshair::after {
-      content: '';
-      position: absolute;
-      background: rgba(255, 255, 255, .7);
-    }
+      #crosshair::before {
+        width: 2px;
+        height: 24px;
+        left: 11px;
+        top: 0;
+      }
 
-    #crosshair::before {
-      width: 2px;
-      height: 24px;
-      left: 11px;
-      top: 0;
-    }
+      #crosshair::after {
+        width: 24px;
+        height: 2px;
+        top: 11px;
+        left: 0;
+      }
 
-    #crosshair::after {
-      width: 24px;
-      height: 2px;
-      top: 11px;
-      left: 0;
-    }
+      /* ── Hotbar ── */
+      #hotbar {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 4px;
+        z-index: 10;
+        pointer-events: none;
+      }
 
-    /* ── Hotbar ── */
-    #hotbar {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 4px;
-      z-index: 10;
-      pointer-events: none;
-    }
+      .hotbar-slot {
+        width: 48px;
+        height: 48px;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        backdrop-filter: blur(4px);
+      }
 
-    .hotbar-slot {
-      width: 48px;
-      height: 48px;
-      border: 2px solid rgba(255, 255, 255, .25);
-      border-radius: 6px;
-      background: rgba(0, 0, 0, .45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      backdrop-filter: blur(4px);
-    }
+      .hotbar-slot.active {
+        border-color: #fff;
+        box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+      }
 
-    .hotbar-slot.active {
-      border-color: #fff;
-      box-shadow: 0 0 12px rgba(255, 255, 255, .3);
-    }
+      .hotbar-slot .bp {
+        width: 28px;
+        height: 28px;
+        border-radius: 4px;
+      }
 
-    .hotbar-slot .bp {
-      width: 28px;
-      height: 28px;
-      border-radius: 4px;
-    }
+      .hotbar-slot .kh {
+        position: absolute;
+        top: 2px;
+        left: 5px;
+        font-size: 10px;
+        color: rgba(255, 255, 255, 0.5);
+      }
 
-    .hotbar-slot .kh {
-      position: absolute;
-      top: 2px;
-      left: 5px;
-      font-size: 10px;
-      color: rgba(255, 255, 255, .5);
-    }
+      /* ── Chat ── */
+      #chat-box {
+        position: fixed;
+        bottom: 100px;
+        left: 16px;
+        z-index: 15;
+        width: 380px;
+        pointer-events: none;
+      }
 
-    /* ── Chat ── */
-    #chat-box {
-      position: fixed;
-      bottom: 100px;
-      left: 16px;
-      z-index: 15;
-      width: 380px;
-      pointer-events: none;
-    }
+      #chat-messages {
+        max-height: 200px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 6px 0;
+        scrollbar-width: none;
+      }
 
-    #chat-messages {
-      max-height: 200px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 6px 0;
-      scrollbar-width: none;
-    }
+      #chat-messages::-webkit-scrollbar {
+        display: none;
+      }
 
-    #chat-messages::-webkit-scrollbar {
-      display: none;
-    }
+      .chat-msg {
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 13px;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.45);
+        animation: chatIn 0.2s ease-out;
+        font-family: "Courier New", monospace;
+        word-break: break-word;
+      }
 
-    .chat-msg {
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-size: 13px;
-      color: #fff;
-      background: rgba(0, 0, 0, .45);
-      animation: chatIn .2s ease-out;
-      font-family: 'Courier New', monospace;
-      word-break: break-word;
-    }
+      .chat-msg .chat-name {
+        font-weight: 700;
+        margin-right: 6px;
+      }
 
-    .chat-msg .chat-name {
-      font-weight: 700;
-      margin-right: 6px;
-    }
+      .chat-msg.system {
+        color: #aaa;
+        font-style: italic;
+      }
 
-    .chat-msg.system {
-      color: #aaa;
-      font-style: italic;
-    }
+      @keyframes chatIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
 
-    @keyframes chatIn {
-      from {
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      #chat-input-wrap {
+        display: none;
+        pointer-events: auto;
+        margin-top: 4px;
+      }
+
+      #chat-input-wrap.open {
+        display: flex;
+      }
+
+      #chat-input {
+        flex: 1;
+        padding: 8px 12px;
+        font-size: 13px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        outline: none;
+        font-family: inherit;
+        backdrop-filter: blur(4px);
+      }
+
+      /* ── Connection ── */
+      #conn-status {
+        position: fixed;
+        bottom: 80px;
+        right: 16px;
+        z-index: 10;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(6px);
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.7);
+      }
+
+      .conn-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ff6b6b;
+        transition: background 0.3s;
+      }
+
+      .conn-dot.on {
+        background: #51cf66;
+      }
+
+      /* ── Death screen ── */
+      #death-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 150;
+        background: rgba(120, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        gap: 16px;
+      }
+
+      #death-screen h2 {
+        font-size: 32px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      }
+
+      #death-screen button {
+        padding: 12px 40px;
+        font-size: 16px;
+        border: none;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #5b8c3e, #3a7d2e);
+        color: #fff;
+        cursor: pointer;
+        font-weight: 700;
+        font-family: inherit;
+      }
+
+      /* ── Damage flash overlay ── */
+      #damage-flash {
+        position: fixed;
+        inset: 0;
+        z-index: 140;
+        background: rgba(255, 0, 0, 0.35);
+        pointer-events: none;
         opacity: 0;
-        transform: translateY(6px);
+        transition: opacity 0.08s;
       }
 
-      to {
+      #damage-flash.active {
         opacity: 1;
-        transform: translateY(0);
       }
-    }
 
-    #chat-input-wrap {
-      display: none;
-      pointer-events: auto;
-      margin-top: 4px;
-    }
+      /* ── Landscape warning ── */
+      #landscape-warning {
+        position: fixed;
+        inset: 0;
+        z-index: 300;
+        background: rgba(0, 0, 0, 0.95);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 18px;
+        gap: 16px;
+        font-family: "Courier New", monospace;
+      }
 
-    #chat-input-wrap.open {
-      display: flex;
-    }
+      #landscape-warning .rotate-icon {
+        font-size: 56px;
+        animation: rotatePhone 2s ease-in-out infinite;
+      }
 
-    #chat-input {
-      flex: 1;
-      padding: 8px 12px;
-      font-size: 13px;
-      border: 1px solid rgba(255, 255, 255, .2);
-      border-radius: 6px;
-      background: rgba(0, 0, 0, .65);
-      color: #fff;
-      outline: none;
-      font-family: inherit;
-      backdrop-filter: blur(4px);
-    }
+      @keyframes rotatePhone {
+        0%,
+        100% {
+          transform: rotate(0deg);
+        }
+        50% {
+          transform: rotate(90deg);
+        }
+      }
 
-    /* ── Connection ── */
-    #conn-status {
-      position: fixed;
-      bottom: 80px;
-      right: 16px;
-      z-index: 10;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 20px;
-      background: rgba(0, 0, 0, .5);
-      backdrop-filter: blur(6px);
-      font-size: 12px;
-      color: rgba(255, 255, 255, .7);
-    }
+      /* ── Mobile controls ── */
+      #mobile-controls {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 12;
+        pointer-events: none;
+      }
 
-    .conn-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #ff6b6b;
-      transition: background .3s;
-    }
+      #joystick-zone {
+        position: absolute;
+        bottom: 24px;
+        left: 16px;
+        width: 120px;
+        height: 120px;
+        pointer-events: auto;
+        touch-action: none;
+      }
 
-    .conn-dot.on {
-      background: #51cf66;
-    }
+      #joystick-outer {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        position: relative;
+      }
 
-    /* ── Death screen ── */
-    #death-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 150;
-      background: rgba(120, 0, 0, .6);
-      backdrop-filter: blur(4px);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      gap: 16px;
-    }
+      #joystick-inner {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.3);
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
 
-    #death-screen h2 {
-      font-size: 32px;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, .6);
-    }
+      .touch-btn {
+        position: absolute;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.12);
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: #fff;
+        pointer-events: auto;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
 
-    #death-screen button {
-      padding: 12px 40px;
-      font-size: 16px;
-      border: none;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #5b8c3e, #3a7d2e);
-      color: #fff;
-      cursor: pointer;
-      font-weight: 700;
-      font-family: inherit;
-    }
+      .touch-btn:active {
+        background: rgba(255, 255, 255, 0.3);
+      }
 
-    /* ── Damage flash overlay ── */
-    #damage-flash {
-      position: fixed;
-      inset: 0;
-      z-index: 140;
-      background: rgba(255, 0, 0, 0.35);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.08s;
-    }
+      #touch-jump {
+        bottom: 100px;
+        right: 20px;
+      }
 
-    #damage-flash.active {
-      opacity: 1;
-    }
+      #touch-break {
+        bottom: 30px;
+        right: 90px;
+      }
 
-    /* ── Landscape warning ── */
-    #landscape-warning {
-      position: fixed;
-      inset: 0;
-      z-index: 300;
-      background: rgba(0, 0, 0, .95);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 18px;
-      gap: 16px;
-      font-family: 'Courier New', monospace;
-    }
+      #touch-place {
+        bottom: 30px;
+        right: 20px;
+      }
 
-    #landscape-warning .rotate-icon {
-      font-size: 56px;
-      animation: rotatePhone 2s ease-in-out infinite;
-    }
+      #touch-chat {
+        top: 10px;
+        left: 16px;
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+      }
 
-    @keyframes rotatePhone {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(90deg); }
-    }
+      /* ── Mobile overrides ── */
+      body.mobile-show #mobile-controls {
+        display: block;
+      }
 
-    /* ── Mobile controls ── */
-    #mobile-controls {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 12;
-      pointer-events: none;
-    }
+      body.mobile-show #hotbar {
+        pointer-events: auto;
+        bottom: 10px;
+      }
 
-    #joystick-zone {
-      position: absolute;
-      bottom: 24px;
-      left: 16px;
-      width: 120px;
-      height: 120px;
-      pointer-events: auto;
-      touch-action: none;
-    }
+      body.mobile-show .hotbar-slot {
+        width: 38px;
+        height: 38px;
+        pointer-events: auto;
+        cursor: pointer;
+      }
 
-    #joystick-outer {
-      width: 120px;
-      height: 120px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.1);
-      border: 2px solid rgba(255, 255, 255, 0.2);
-      position: relative;
-    }
+      body.mobile-show .hotbar-slot .bp {
+        width: 22px;
+        height: 22px;
+      }
 
-    #joystick-inner {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.3);
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    }
+      body.mobile-show .hotbar-slot .kh {
+        display: none;
+      }
 
-    .touch-btn {
-      position: absolute;
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.12);
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      color: #fff;
-      pointer-events: auto;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-    }
+      body.mobile-show #lock-overlay {
+        display: none !important;
+      }
 
-    .touch-btn:active {
-      background: rgba(255, 255, 255, 0.3);
-    }
+      body.mobile-show #health-bar {
+        bottom: 56px;
+      }
 
-    #touch-jump {
-      bottom: 100px;
-      right: 20px;
-    }
+      body.mobile-show #chat-box {
+        bottom: 160px;
+        width: 240px;
+        opacity: 0.7;
+      }
 
-    #touch-break {
-      bottom: 30px;
-      right: 90px;
-    }
+      body.mobile-show #chat-input-wrap.open {
+        display: flex;
+        gap: 4px;
+      }
 
-    #touch-place {
-      bottom: 30px;
-      right: 20px;
-    }
+      #chat-send-btn {
+        display: none;
+        padding: 8px 14px;
+        font-size: 13px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        background: rgba(91, 140, 62, 0.7);
+        color: #fff;
+        font-family: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+      }
 
-    #touch-chat {
-      top: 10px;
-      left: 16px;
-      width: 44px;
-      height: 44px;
-      font-size: 18px;
-    }
+      body.mobile-show #chat-send-btn {
+        display: block;
+      }
 
-    /* ── Mobile overrides ── */
-    body.mobile-show #mobile-controls {
-      display: block;
-    }
+      body.mobile-show #conn-status {
+        bottom: auto;
+        top: 40px;
+        right: 10px;
+      }
 
-    body.mobile-show #hotbar {
-      pointer-events: auto;
-      bottom: 10px;
-    }
+      body.mobile-show {
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+    </style>
+  </head>
 
-    body.mobile-show .hotbar-slot {
-      width: 38px;
-      height: 38px;
-      pointer-events: auto;
-      cursor: pointer;
-    }
-
-    body.mobile-show .hotbar-slot .bp {
-      width: 22px;
-      height: 22px;
-    }
-
-    body.mobile-show .hotbar-slot .kh {
-      display: none;
-    }
-
-    body.mobile-show #lock-overlay {
-      display: none !important;
-    }
-
-    body.mobile-show #health-bar {
-      bottom: 56px;
-    }
-
-    body.mobile-show #chat-box {
-      bottom: 160px;
-      width: 240px;
-      opacity: 0.7;
-    }
-
-    body.mobile-show #chat-input-wrap.open {
-      display: flex;
-      gap: 4px;
-    }
-
-    #chat-send-btn {
-      display: none;
-      padding: 8px 14px;
-      font-size: 13px;
-      border: 1px solid rgba(255, 255, 255, .2);
-      border-radius: 6px;
-      background: rgba(91, 140, 62, .7);
-      color: #fff;
-      font-family: inherit;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    body.mobile-show #chat-send-btn {
-      display: block;
-    }
-
-    body.mobile-show #conn-status {
-      bottom: auto;
-      top: 40px;
-      right: 10px;
-    }
-
-    body.mobile-show {
-      touch-action: none;
-      -webkit-touch-callout: none;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-  </style>
-</head>
-
-<body>
-
-  <div id="username-modal">
-    <h1>⛏️ Minecraft</h1>
-    <input type="text" id="name-input" placeholder="Enter your name…" maxlength="16" autocomplete="off" />
-    <button id="play-btn">Play</button>
-  </div>
-
-  <div id="lock-overlay">⛏️ Click to resume<span>Press T to chat · Double-tap W to sprint · Hold Shift to crouch</span>
-  </div>
-  <div id="crosshair"></div>
-
-  <div id="hud">
-    <div id="hud-left">
-      <div id="coords">X: 0 Y: 0 Z: 0</div>
-      <div id="players-online">Players: 1</div>
+  <body>
+    <div id="username-modal">
+      <h1>⛏️ Minecraft</h1>
+      <input
+        type="text"
+        id="name-input"
+        placeholder="Enter your name…"
+        maxlength="16"
+        autocomplete="off"
+      />
+      <button id="play-btn">Play</button>
     </div>
-    <div id="hud-right">
-      <div id="block-name">Fist</div>
+
+    <div id="lock-overlay">
+      ⛏️ Click to resume<span
+        >Press T to chat · Double-tap W to sprint · Hold Shift to crouch</span
+      >
     </div>
-  </div>
+    <div id="crosshair"></div>
 
-  <div id="health-bar"></div>
-  <div id="hotbar"></div>
-
-  <div id="chat-box">
-    <div id="chat-messages"></div>
-    <div id="chat-input-wrap"><input type="text" id="chat-input" placeholder="Type a message…" maxlength="200"
-        autocomplete="off" /><button id="chat-send-btn">Send</button></div>
-  </div>
-
-  <div id="conn-status">
-    <div class="conn-dot" id="connDot"></div>
-    <span id="connText">Connecting…</span>
-  </div>
-
-  <div id="death-screen">
-    <h2>You Died!</h2>
-    <button id="respawn-btn">Respawn</button>
-  </div>
-
-  <div id="damage-flash"></div>
-
-  <div id="landscape-warning">
-    <div class="rotate-icon">📱</div>
-    <div>Rotate your device to landscape</div>
-  </div>
-
-  <div id="mobile-controls">
-    <div id="joystick-zone">
-      <div id="joystick-outer">
-        <div id="joystick-inner"></div>
+    <div id="hud">
+      <div id="hud-left">
+        <div id="coords">X: 0 Y: 0 Z: 0</div>
+        <div id="players-online">Players: 1</div>
+      </div>
+      <div id="hud-right">
+        <div id="block-name">Fist</div>
       </div>
     </div>
-    <div class="touch-btn" id="touch-jump">⬆</div>
-    <div class="touch-btn" id="touch-break">⛏</div>
-    <div class="touch-btn" id="touch-place">+</div>
-    <div class="touch-btn" id="touch-chat">💬</div>
-  </div>
 
-  <script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
-} }
-</script>
+    <div id="health-bar"></div>
+    <div id="hotbar"></div>
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-    import wio from '/wio.js';
+    <div id="chat-box">
+      <div id="chat-messages"></div>
+      <div id="chat-input-wrap">
+        <input
+          type="text"
+          id="chat-input"
+          placeholder="Type a message…"
+          maxlength="200"
+          autocomplete="off"
+        /><button id="chat-send-btn">Send</button>
+      </div>
+    </div>
 
-    /* ================================================================
+    <div id="conn-status">
+      <div class="conn-dot" id="connDot"></div>
+      <span id="connText">Connecting…</span>
+    </div>
+
+    <div id="death-screen">
+      <h2>You Died!</h2>
+      <button id="respawn-btn">Respawn</button>
+    </div>
+
+    <div id="damage-flash"></div>
+
+    <div id="landscape-warning">
+      <div class="rotate-icon">📱</div>
+      <div>Rotate your device to landscape</div>
+    </div>
+
+    <div id="mobile-controls">
+      <div id="joystick-zone">
+        <div id="joystick-outer">
+          <div id="joystick-inner"></div>
+        </div>
+      </div>
+      <div class="touch-btn" id="touch-jump">⬆</div>
+      <div class="touch-btn" id="touch-break">⛏</div>
+      <div class="touch-btn" id="touch-place">+</div>
+      <div class="touch-btn" id="touch-chat">💬</div>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from "three";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+      import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+      import wio from "/wio.js";
+
+      /* ================================================================
        CONSTANTS
     ================================================================ */
-    const WORLD_SIZE = 256;
-    const CHUNK_SIZE = 16;
-    const CHUNKS = WORLD_SIZE / CHUNK_SIZE;
-    const GRAVITY = 22;
-    const JUMP_VEL = 7.8;
-    const MOVE_SPEED = 5.5;
-    const SPRINT_MULT = 1.5;
-    const CROUCH_MULT = 0.4;
-    const PLAYER_H = 1.62;
-    const PLAYER_H_CROUCH = 1.32;
-    const PLAYER_HALF = 0.28;
-    const REACH = 7;
-    const SEND_RATE = 80;
-    const MAX_HEALTH = 10;
-    const FALL_DMG_THRESHOLD = 4.5;
-    const RENDER_DIST = 4; // chunks
+      const WORLD_SIZE = 256;
+      const CHUNK_SIZE = 16;
+      const CHUNKS = WORLD_SIZE / CHUNK_SIZE;
+      const GRAVITY = 22;
+      const JUMP_VEL = 7.8;
+      const MOVE_SPEED = 5.5;
+      const SPRINT_MULT = 1.5;
+      const CROUCH_MULT = 0.4;
+      const PLAYER_H = 1.62;
+      const PLAYER_H_CROUCH = 1.32;
+      const PLAYER_HALF = 0.28;
+      const REACH = 7;
+      const SEND_RATE = 80;
+      const MAX_HEALTH = 10;
+      const FALL_DMG_THRESHOLD = 4.5;
+      const RENDER_DIST = 4; // chunks
 
-    const BLOCK_TYPES = [
-      { id: 0, name: 'Fist', color: 0xd4a574, isFist: true },
-      { id: 1, name: 'Grass', color: 0x5b8c3e },
-      { id: 2, name: 'Dirt', color: 0x8b6b43 },
-      { id: 3, name: 'Stone', color: 0x888888 },
-      { id: 4, name: 'Wood', color: 0x9e7e4e },
-      { id: 5, name: 'Leaves', color: 0x3a7d2e },
-      { id: 6, name: 'Water', color: 0x3498db },
-      { id: 7, name: 'Sand', color: 0xd4b96e },
-      { id: 8, name: 'Bedrock', color: 0x333333 },
-    ];
-    const BLOCK_MAP = {};
-    BLOCK_TYPES.forEach(b => BLOCK_MAP[b.id] = b);
+      const BLOCK_TYPES = [
+        { id: 0, name: "Fist", color: 0xd4a574, isFist: true },
+        { id: 1, name: "Grass", color: 0x5b8c3e },
+        { id: 2, name: "Dirt", color: 0x8b6b43 },
+        { id: 3, name: "Stone", color: 0x888888 },
+        { id: 4, name: "Wood", color: 0x9e7e4e },
+        { id: 5, name: "Leaves", color: 0x3a7d2e },
+        { id: 6, name: "Water", color: 0x3498db },
+        { id: 7, name: "Sand", color: 0xd4b96e },
+        { id: 8, name: "Bedrock", color: 0x333333 },
+      ];
+      const BLOCK_MAP = {};
+      BLOCK_TYPES.forEach((b) => (BLOCK_MAP[b.id] = b));
 
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      ('ontouchstart' in window && navigator.maxTouchPoints > 0);
-    let mobileJoyX = 0, mobileJoyY = 0;
-    let mobileJump = false;
-    if (isMobile) document.body.classList.add('mobile-show');
+      const isMobile =
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        ("ontouchstart" in window && navigator.maxTouchPoints > 0);
+      let mobileJoyX = 0,
+        mobileJoyY = 0;
+      let mobileJump = false;
+      if (isMobile) document.body.classList.add("mobile-show");
 
-    /* ================================================================
+      /* ================================================================
        NOISE
     ================================================================ */
-    const SEED = 31337; // deterministic seed – all players get the same world
-    function hash(x, y) {
-      let h = SEED + x * 374761393 + y * 668265263;
-      h = (h ^ (h >> 13)) * 1274126177;
-      return ((h ^ (h >> 16)) & 0x7fffffff) / 0x7fffffff;
-    }
-    function smoothNoise(x, y) {
-      const ix = Math.floor(x), iy = Math.floor(y);
-      const fx = x - ix, fy = y - iy;
-      const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-      const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
-      return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
-    }
-    function noise2D(x, y, oct, scale, pers) {
-      let v = 0, a = 1, f = scale, m = 0;
-      for (let i = 0; i < oct; i++) { v += smoothNoise(x * f, y * f) * a; m += a; a *= pers; f *= 2; }
-      return v / m;
-    }
-    function getHeight(x, z) { return Math.floor(noise2D(x, z, 4, 0.012, 0.5) * 14 - 4); }
+      const SEED = 31337; // deterministic seed – all players get the same world
+      function hash(x, y) {
+        let h = SEED + x * 374761393 + y * 668265263;
+        h = (h ^ (h >> 13)) * 1274126177;
+        return ((h ^ (h >> 16)) & 0x7fffffff) / 0x7fffffff;
+      }
+      function smoothNoise(x, y) {
+        const ix = Math.floor(x),
+          iy = Math.floor(y);
+        const fx = x - ix,
+          fy = y - iy;
+        const sx = fx * fx * (3 - 2 * fx),
+          sy = fy * fy * (3 - 2 * fy);
+        const a = hash(ix, iy),
+          b = hash(ix + 1, iy),
+          c = hash(ix, iy + 1),
+          d = hash(ix + 1, iy + 1);
+        return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+      }
+      function noise2D(x, y, oct, scale, pers) {
+        let v = 0,
+          a = 1,
+          f = scale,
+          m = 0;
+        for (let i = 0; i < oct; i++) {
+          v += smoothNoise(x * f, y * f) * a;
+          m += a;
+          a *= pers;
+          f *= 2;
+        }
+        return v / m;
+      }
+      function getHeight(x, z) {
+        return Math.floor(noise2D(x, z, 4, 0.012, 0.5) * 14 - 4);
+      }
 
-    /* ================================================================
+      /* ================================================================
        WORLD STATE
     ================================================================ */
-    const world = new Map();
-    function wk(x, y, z) { return (x + 512) * 2048 * 128 + (z + 512) * 128 + (y + 64); }
-    function setBlockData(x, y, z, t) { if (t === 0) world.delete(wk(x, y, z)); else world.set(wk(x, y, z), t); }
-    function getBlock(x, y, z) { return world.get(wk(x, y, z)) || 0; }
+      const world = new Map();
+      function wk(x, y, z) {
+        return (x + 512) * 2048 * 128 + (z + 512) * 128 + (y + 64);
+      }
+      function setBlockData(x, y, z, t) {
+        if (t === 0) world.delete(wk(x, y, z));
+        else world.set(wk(x, y, z), t);
+      }
+      function getBlock(x, y, z) {
+        return world.get(wk(x, y, z)) || 0;
+      }
 
-    /* ================================================================
+      /* ================================================================
        THREE.JS + SHADERS
     ================================================================ */
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x7ec8e3);
-    scene.fog = new THREE.FogExp2(0x7ec8e3, 0.025);
-    const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 300);
-    const baseFov = 75;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x7ec8e3);
+      scene.fog = new THREE.FogExp2(0x7ec8e3, 0.025);
+      const camera = new THREE.PerspectiveCamera(
+        75,
+        innerWidth / innerHeight,
+        0.1,
+        300,
+      );
+      const baseFov = 75;
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: "high-performance",
+      });
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.1;
+      document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-    const sun = new THREE.DirectionalLight(0xfff4e0, 1.0);
-    sun.position.set(80, 120, 60);
-    sun.castShadow = true;
-    sun.shadow.mapSize.width = 2048;
-    sun.shadow.mapSize.height = 2048;
-    sun.shadow.camera.near = 1;
-    sun.shadow.camera.far = 200;
-    sun.shadow.camera.left = -60;
-    sun.shadow.camera.right = 60;
-    sun.shadow.camera.top = 60;
-    sun.shadow.camera.bottom = -60;
-    sun.shadow.bias = -0.001;
-    scene.add(sun);
-    scene.add(sun.target);
-    scene.add(new THREE.HemisphereLight(0x87ceeb, 0x556b2f, 0.35));
+      scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+      const sun = new THREE.DirectionalLight(0xfff4e0, 1.0);
+      sun.position.set(80, 120, 60);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 2048;
+      sun.shadow.mapSize.height = 2048;
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 200;
+      sun.shadow.camera.left = -60;
+      sun.shadow.camera.right = 60;
+      sun.shadow.camera.top = 60;
+      sun.shadow.camera.bottom = -60;
+      sun.shadow.bias = -0.001;
+      scene.add(sun);
+      scene.add(sun.target);
+      scene.add(new THREE.HemisphereLight(0x87ceeb, 0x556b2f, 0.35));
 
-    /* Post-processing */
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.15, 0.4, 0.92);
-    composer.addPass(bloomPass);
-    const VignetteShader = {
-      uniforms: { tDiffuse: { value: null }, darkness: { value: 0.45 }, offset: { value: 1.1 } },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-      fragmentShader: `
+      /* Post-processing */
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(innerWidth, innerHeight),
+        0.15,
+        0.4,
+        0.92,
+      );
+      composer.addPass(bloomPass);
+      const VignetteShader = {
+        uniforms: {
+          tDiffuse: { value: null },
+          darkness: { value: 0.45 },
+          offset: { value: 1.1 },
+        },
+        vertexShader:
+          "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+        fragmentShader: `
         uniform sampler2D tDiffuse; uniform float darkness; uniform float offset; varying vec2 vUv;
         void main(){
           vec4 c=texture2D(tDiffuse,vUv);
@@ -771,1583 +838,2278 @@
           c.rgb=pow(c.rgb,vec3(0.80))*1.12;
           c.r*=1.03; c.b*=0.97;
           gl_FragColor=c;
-        }`
-    };
-    composer.addPass(new ShaderPass(VignetteShader));
+        }`,
+      };
+      composer.addPass(new ShaderPass(VignetteShader));
 
-    /* ================================================================
+      /* ================================================================
        PROCEDURAL TEXTURE ATLAS
     ================================================================ */
-    function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
-    const ATLAS_COLS = 10; const TEX_SIZE = 16;
-    const atlasCanvas = document.createElement('canvas');
-    atlasCanvas.width = ATLAS_COLS * TEX_SIZE; atlasCanvas.height = TEX_SIZE;
-    const actx = atlasCanvas.getContext('2d');
-
-    function drawTex(slot, drawFn) {
-      const ox = slot * TEX_SIZE;
-      drawFn(actx, ox, TEX_SIZE);
-    }
-    function randPx(ctx, ox, sz, base, spots, spotColor, count) {
-      ctx.fillStyle = base;
-      ctx.fillRect(ox, 0, sz, sz);
-      ctx.fillStyle = spotColor;
-      const rng = mulberry32(slot_seed++);
-      for (let i = 0; i < count; i++) {
-        ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 1, 1);
+      function mulberry32(a) {
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
       }
-    }
-    let slot_seed = 777;
 
-    // 0: Grass top
-    drawTex(0, (ctx, ox, sz) => {
-      ctx.fillStyle = '#5daa30'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(101);
-      for (let i = 0; i < 40; i++) { ctx.fillStyle = rng() > 0.5 ? '#4a8c26' : '#6cc43a'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 1, 1); }
-    });
-    // 1: Grass side
-    drawTex(1, (ctx, ox, sz) => {
-      ctx.fillStyle = '#8b6b43'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(102);
-      for (let i = 0; i < 25; i++) { ctx.fillStyle = rng() > 0.5 ? '#7a5c38' : '#9a7a52'; ctx.fillRect(ox + Math.floor(rng() * sz), 3 + Math.floor(rng() * (sz - 3)), 1, 1); }
-      ctx.fillStyle = '#5daa30'; ctx.fillRect(ox, 0, sz, 1);
-      ctx.fillStyle = '#4a8c26'; ctx.fillRect(ox, 1, sz, 1);
-      for (let x = 0; x < sz; x++) { if (rng() > 0.4) { ctx.fillStyle = '#5daa30'; ctx.fillRect(ox + x, 2, 1, 1); } }
-    });
-    // 2: Dirt
-    drawTex(2, (ctx, ox, sz) => {
-      ctx.fillStyle = '#8b6b43'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(103);
-      for (let i = 0; i < 35; i++) { ctx.fillStyle = rng() > 0.5 ? '#7a5c38' : '#9a7a52'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 1, 1); }
-    });
-    // 3: Stone
-    drawTex(3, (ctx, ox, sz) => {
-      ctx.fillStyle = '#888'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(104);
-      for (let i = 0; i < 30; i++) { ctx.fillStyle = rng() > 0.6 ? '#777' : '#999'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 1 + Math.floor(rng() * 2), 1); }
-      for (let i = 0; i < 6; i++) { ctx.fillStyle = '#666'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 2, 1); }
-    });
-    // 4: Wood side (bark)
-    drawTex(4, (ctx, ox, sz) => {
-      ctx.fillStyle = '#9e7e4e'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(105);
-      for (let x = 0; x < sz; x++) { if (rng() > 0.6) { ctx.fillStyle = '#8a6c3e'; for (let y = 0; y < sz; y++) ctx.fillRect(ox + x, y, 1, 1); } }
-      for (let i = 0; i < 15; i++) { ctx.fillStyle = '#7a5c30'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 1, 2); }
-    });
-    // 5: Wood top (rings)
-    drawTex(5, (ctx, ox, sz) => {
-      ctx.fillStyle = '#b08850'; ctx.fillRect(ox, 0, sz, sz);
-      const cx = ox + sz / 2, cy = sz / 2;
-      for (let r = 2; r < 7; r += 2) { ctx.strokeStyle = '#8a6c3e'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
-      ctx.fillStyle = '#7a5c30'; ctx.fillRect(cx - 1, cy - 1, 2, 2);
-    });
-    // 6: Leaves
-    drawTex(6, (ctx, ox, sz) => {
-      ctx.fillStyle = '#3a7d2e'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(107);
-      for (let i = 0; i < 50; i++) { ctx.fillStyle = rng() > 0.5 ? '#2e6623' : '#4a9438'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 1, 1); }
-    });
-    // 7: Water
-    drawTex(7, (ctx, ox, sz) => {
-      ctx.fillStyle = '#2980b9'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(108);
-      for (let i = 0; i < 20; i++) { ctx.fillStyle = '#3498db'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 2, 1); }
-    });
-    // 8: Sand
-    drawTex(8, (ctx, ox, sz) => {
-      ctx.fillStyle = '#d4b96e'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(109);
-      for (let i = 0; i < 30; i++) { ctx.fillStyle = rng() > 0.5 ? '#c4a95e' : '#e4c97e'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 1, 1); }
-    });
-    // 9: Bedrock
-    drawTex(9, (ctx, ox, sz) => {
-      ctx.fillStyle = '#333'; ctx.fillRect(ox, 0, sz, sz);
-      const rng = mulberry32(110);
-      for (let i = 0; i < 40; i++) { ctx.fillStyle = rng() > 0.5 ? '#2a2a2a' : '#444'; ctx.fillRect(ox + Math.floor(rng() * sz), Math.floor(rng() * sz), 1, 1); }
-    });
+      const ATLAS_COLS = 10;
+      const TEX_SIZE = 16;
+      const atlasCanvas = document.createElement("canvas");
+      atlasCanvas.width = ATLAS_COLS * TEX_SIZE;
+      atlasCanvas.height = TEX_SIZE;
+      const actx = atlasCanvas.getContext("2d");
 
-    const atlasTexture = new THREE.CanvasTexture(atlasCanvas);
-    atlasTexture.magFilter = THREE.NearestFilter;
-    atlasTexture.minFilter = THREE.NearestFilter;
-    atlasTexture.colorSpace = THREE.SRGBColorSpace;
+      function drawTex(slot, drawFn) {
+        const ox = slot * TEX_SIZE;
+        drawFn(actx, ox, TEX_SIZE);
+      }
+      function randPx(ctx, ox, sz, base, spots, spotColor, count) {
+        ctx.fillStyle = base;
+        ctx.fillRect(ox, 0, sz, sz);
+        ctx.fillStyle = spotColor;
+        const rng = mulberry32(slot_seed++);
+        for (let i = 0; i < count; i++) {
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            1,
+            1,
+          );
+        }
+      }
+      let slot_seed = 777;
 
-    /* Texture slot map: blockId → { top, side, bottom } atlas indices */
-    const TEX_MAP = {
-      1: { top: 0, side: 1, bottom: 2 }, // Grass
-      2: { top: 2, side: 2, bottom: 2 }, // Dirt
-      3: { top: 3, side: 3, bottom: 3 }, // Stone
-      4: { top: 5, side: 4, bottom: 5 }, // Wood
-      5: { top: 6, side: 6, bottom: 6 }, // Leaves
-      6: { top: 7, side: 7, bottom: 7 }, // Water
-      7: { top: 8, side: 8, bottom: 8 }, // Sand
-      8: { top: 9, side: 9, bottom: 9 }, // Bedrock
-    };
-    function getTexSlot(blockId, faceIdx) {
-      const m = TEX_MAP[blockId] || { top: 3, side: 3, bottom: 3 };
-      if (faceIdx === 0) return m.top;
-      if (faceIdx === 1) return m.bottom;
-      return m.side;
-    }
+      // 0: Grass top
+      drawTex(0, (ctx, ox, sz) => {
+        ctx.fillStyle = "#5daa30";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(101);
+        for (let i = 0; i < 40; i++) {
+          ctx.fillStyle = rng() > 0.5 ? "#4a8c26" : "#6cc43a";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            1,
+            1,
+          );
+        }
+      });
+      // 1: Grass side
+      drawTex(1, (ctx, ox, sz) => {
+        ctx.fillStyle = "#8b6b43";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(102);
+        for (let i = 0; i < 25; i++) {
+          ctx.fillStyle = rng() > 0.5 ? "#7a5c38" : "#9a7a52";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            3 + Math.floor(rng() * (sz - 3)),
+            1,
+            1,
+          );
+        }
+        ctx.fillStyle = "#5daa30";
+        ctx.fillRect(ox, 0, sz, 1);
+        ctx.fillStyle = "#4a8c26";
+        ctx.fillRect(ox, 1, sz, 1);
+        for (let x = 0; x < sz; x++) {
+          if (rng() > 0.4) {
+            ctx.fillStyle = "#5daa30";
+            ctx.fillRect(ox + x, 2, 1, 1);
+          }
+        }
+      });
+      // 2: Dirt
+      drawTex(2, (ctx, ox, sz) => {
+        ctx.fillStyle = "#8b6b43";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(103);
+        for (let i = 0; i < 35; i++) {
+          ctx.fillStyle = rng() > 0.5 ? "#7a5c38" : "#9a7a52";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            1,
+            1,
+          );
+        }
+      });
+      // 3: Stone
+      drawTex(3, (ctx, ox, sz) => {
+        ctx.fillStyle = "#888";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(104);
+        for (let i = 0; i < 30; i++) {
+          ctx.fillStyle = rng() > 0.6 ? "#777" : "#999";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            1 + Math.floor(rng() * 2),
+            1,
+          );
+        }
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = "#666";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            2,
+            1,
+          );
+        }
+      });
+      // 4: Wood side (bark)
+      drawTex(4, (ctx, ox, sz) => {
+        ctx.fillStyle = "#9e7e4e";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(105);
+        for (let x = 0; x < sz; x++) {
+          if (rng() > 0.6) {
+            ctx.fillStyle = "#8a6c3e";
+            for (let y = 0; y < sz; y++) ctx.fillRect(ox + x, y, 1, 1);
+          }
+        }
+        for (let i = 0; i < 15; i++) {
+          ctx.fillStyle = "#7a5c30";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            1,
+            2,
+          );
+        }
+      });
+      // 5: Wood top (rings)
+      drawTex(5, (ctx, ox, sz) => {
+        ctx.fillStyle = "#b08850";
+        ctx.fillRect(ox, 0, sz, sz);
+        const cx = ox + sz / 2,
+          cy = sz / 2;
+        for (let r = 2; r < 7; r += 2) {
+          ctx.strokeStyle = "#8a6c3e";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#7a5c30";
+        ctx.fillRect(cx - 1, cy - 1, 2, 2);
+      });
+      // 6: Leaves
+      drawTex(6, (ctx, ox, sz) => {
+        ctx.fillStyle = "#3a7d2e";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(107);
+        for (let i = 0; i < 50; i++) {
+          ctx.fillStyle = rng() > 0.5 ? "#2e6623" : "#4a9438";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            1,
+            1,
+          );
+        }
+      });
+      // 7: Water
+      drawTex(7, (ctx, ox, sz) => {
+        ctx.fillStyle = "#2980b9";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(108);
+        for (let i = 0; i < 20; i++) {
+          ctx.fillStyle = "#3498db";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            2,
+            1,
+          );
+        }
+      });
+      // 8: Sand
+      drawTex(8, (ctx, ox, sz) => {
+        ctx.fillStyle = "#d4b96e";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(109);
+        for (let i = 0; i < 30; i++) {
+          ctx.fillStyle = rng() > 0.5 ? "#c4a95e" : "#e4c97e";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            1,
+            1,
+          );
+        }
+      });
+      // 9: Bedrock
+      drawTex(9, (ctx, ox, sz) => {
+        ctx.fillStyle = "#333";
+        ctx.fillRect(ox, 0, sz, sz);
+        const rng = mulberry32(110);
+        for (let i = 0; i < 40; i++) {
+          ctx.fillStyle = rng() > 0.5 ? "#2a2a2a" : "#444";
+          ctx.fillRect(
+            ox + Math.floor(rng() * sz),
+            Math.floor(rng() * sz),
+            1,
+            1,
+          );
+        }
+      });
 
-    /* Vertex AO for voxels */
-    function vertexAO(s1, s2, corner) {
-      if (s1 && s2) return 0;
-      return 3 - (s1 + s2 + corner);
-    }
-    function isSolid(x, y, z) { const b = getBlock(x, y, z); return b !== 0 && b !== 6; }
+      const atlasTexture = new THREE.CanvasTexture(atlasCanvas);
+      atlasTexture.magFilter = THREE.NearestFilter;
+      atlasTexture.minFilter = THREE.NearestFilter;
+      atlasTexture.colorSpace = THREE.SRGBColorSpace;
 
-    /* Chunk materials — textured + vertex-color AO */
-    const chunkMat = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, side: THREE.DoubleSide });
-    const chunkMatTransp = new THREE.MeshLambertMaterial({ map: atlasTexture, vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+      /* Texture slot map: blockId → { top, side, bottom } atlas indices */
+      const TEX_MAP = {
+        1: { top: 0, side: 1, bottom: 2 }, // Grass
+        2: { top: 2, side: 2, bottom: 2 }, // Dirt
+        3: { top: 3, side: 3, bottom: 3 }, // Stone
+        4: { top: 5, side: 4, bottom: 5 }, // Wood
+        5: { top: 6, side: 6, bottom: 6 }, // Leaves
+        6: { top: 7, side: 7, bottom: 7 }, // Water
+        7: { top: 8, side: 8, bottom: 8 }, // Sand
+        8: { top: 9, side: 9, bottom: 9 }, // Bedrock
+      };
+      function getTexSlot(blockId, faceIdx) {
+        const m = TEX_MAP[blockId] || { top: 3, side: 3, bottom: 3 };
+        if (faceIdx === 0) return m.top;
+        if (faceIdx === 1) return m.bottom;
+        return m.side;
+      }
 
-    /* ================================================================
+      /* Vertex AO for voxels */
+      function vertexAO(s1, s2, corner) {
+        if (s1 && s2) return 0;
+        return 3 - (s1 + s2 + corner);
+      }
+      function isSolid(x, y, z) {
+        const b = getBlock(x, y, z);
+        return b !== 0 && b !== 6;
+      }
+
+      /* Chunk materials — textured + vertex-color AO */
+      const chunkMat = new THREE.MeshLambertMaterial({
+        map: atlasTexture,
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      });
+      const chunkMatTransp = new THREE.MeshLambertMaterial({
+        map: atlasTexture,
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.55,
+      });
+
+      /* ================================================================
        CHUNK SYSTEM with Vertex AO + Render Distance
     ================================================================ */
-    const chunkMeshes = {};
-    const FACE_DIRS = [
-      { dir: [0, 1, 0], corners: [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]] },
-      { dir: [0, -1, 0], corners: [[0, 0, 1], [1, 0, 1], [1, 0, 0], [0, 0, 0]] },
-      { dir: [-1, 0, 0], corners: [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]] },
-      { dir: [1, 0, 0], corners: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]] },
-      { dir: [0, 0, -1], corners: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
-      { dir: [0, 0, 1], corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] },
-    ];
-    // Per-face UV tables.
-    // In WebGL, V=0 = bottom of texture, V=1 = top.  Our textures are drawn top→bottom in canvas
-    // (grass strip at low canvas-Y = HIGH V).  So block-top corners (world Y=1) → V=1, bottom → V=0.
-    const FACE_UVS_PER_FACE = [
-      [[0,0],[1,0],[1,1],[0,1]],  // fi=0: top (+Y)    – U=X, V=Z
-      [[0,0],[1,0],[1,1],[0,1]],  // fi=1: bottom (-Y) – fine as-is
-      [[0,0],[0,1],[1,1],[1,0]],  // fi=2: left (-X)   – V=Y (V=1 at top corner)
-      [[0,0],[0,1],[1,1],[1,0]],  // fi=3: right (+X)  – V=Y
-      [[0,0],[0,1],[1,1],[1,0]],  // fi=4: front (-Z)  – V=Y
-      [[0,0],[1,0],[1,1],[0,1]],  // fi=5: back (+Z)   – V=Y, U=X
-    ];
+      const chunkMeshes = {};
+      const FACE_DIRS = [
+        {
+          dir: [0, 1, 0],
+          corners: [
+            [0, 1, 0],
+            [1, 1, 0],
+            [1, 1, 1],
+            [0, 1, 1],
+          ],
+        },
+        {
+          dir: [0, -1, 0],
+          corners: [
+            [0, 0, 1],
+            [1, 0, 1],
+            [1, 0, 0],
+            [0, 0, 0],
+          ],
+        },
+        {
+          dir: [-1, 0, 0],
+          corners: [
+            [0, 0, 1],
+            [0, 1, 1],
+            [0, 1, 0],
+            [0, 0, 0],
+          ],
+        },
+        {
+          dir: [1, 0, 0],
+          corners: [
+            [1, 0, 0],
+            [1, 1, 0],
+            [1, 1, 1],
+            [1, 0, 1],
+          ],
+        },
+        {
+          dir: [0, 0, -1],
+          corners: [
+            [0, 0, 0],
+            [0, 1, 0],
+            [1, 1, 0],
+            [1, 0, 0],
+          ],
+        },
+        {
+          dir: [0, 0, 1],
+          corners: [
+            [0, 0, 1],
+            [1, 0, 1],
+            [1, 1, 1],
+            [0, 1, 1],
+          ],
+        },
+      ];
+      // Per-face UV tables.
+      // In WebGL, V=0 = bottom of texture, V=1 = top.  Our textures are drawn top→bottom in canvas
+      // (grass strip at low canvas-Y = HIGH V).  So block-top corners (world Y=1) → V=1, bottom → V=0.
+      const FACE_UVS_PER_FACE = [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1],
+        ], // fi=0: top (+Y)    – U=X, V=Z
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1],
+        ], // fi=1: bottom (-Y) – fine as-is
+        [
+          [0, 0],
+          [0, 1],
+          [1, 1],
+          [1, 0],
+        ], // fi=2: left (-X)   – V=Y (V=1 at top corner)
+        [
+          [0, 0],
+          [0, 1],
+          [1, 1],
+          [1, 0],
+        ], // fi=3: right (+X)  – V=Y
+        [
+          [0, 0],
+          [0, 1],
+          [1, 1],
+          [1, 0],
+        ], // fi=4: front (-Z)  – V=Y
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 1],
+        ], // fi=5: back (+Z)   – V=Y, U=X
+      ];
 
-    /* Compute AO for a vertex at corner ci of face fi for block at (bx,by,bz) */
-    function computeAO(bx, by, bz, fi, ci) {
-      const face = FACE_DIRS[fi];
-      const c = face.corners[ci];
-      const d = face.dir;
-      const nx = bx + d[0], ny = by + d[1], nz = bz + d[2];
-      const offsets = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-      let oi = 0;
-      for (let axis = 0; axis < 3; axis++) {
-        if (d[axis] !== 0) continue;
-        offsets[oi][axis] = c[axis] === 0 ? -1 : 1;
-        oi++;
+      /* Compute AO for a vertex at corner ci of face fi for block at (bx,by,bz) */
+      function computeAO(bx, by, bz, fi, ci) {
+        const face = FACE_DIRS[fi];
+        const c = face.corners[ci];
+        const d = face.dir;
+        const nx = bx + d[0],
+          ny = by + d[1],
+          nz = bz + d[2];
+        const offsets = [
+          [0, 0, 0],
+          [0, 0, 0],
+          [0, 0, 0],
+        ];
+        let oi = 0;
+        for (let axis = 0; axis < 3; axis++) {
+          if (d[axis] !== 0) continue;
+          offsets[oi][axis] = c[axis] === 0 ? -1 : 1;
+          oi++;
+        }
+        offsets[2][0] = offsets[0][0] + offsets[1][0];
+        offsets[2][1] = offsets[0][1] + offsets[1][1];
+        offsets[2][2] = offsets[0][2] + offsets[1][2];
+        const s1 = isSolid(
+          nx + offsets[0][0],
+          ny + offsets[0][1],
+          nz + offsets[0][2],
+        )
+          ? 1
+          : 0;
+        const s2 = isSolid(
+          nx + offsets[1][0],
+          ny + offsets[1][1],
+          nz + offsets[1][2],
+        )
+          ? 1
+          : 0;
+        const cn = isSolid(
+          nx + offsets[2][0],
+          ny + offsets[2][1],
+          nz + offsets[2][2],
+        )
+          ? 1
+          : 0;
+        return vertexAO(s1, s2, cn);
       }
-      offsets[2][0] = offsets[0][0] + offsets[1][0];
-      offsets[2][1] = offsets[0][1] + offsets[1][1];
-      offsets[2][2] = offsets[0][2] + offsets[1][2];
-      const s1 = isSolid(nx + offsets[0][0], ny + offsets[0][1], nz + offsets[0][2]) ? 1 : 0;
-      const s2 = isSolid(nx + offsets[1][0], ny + offsets[1][1], nz + offsets[1][2]) ? 1 : 0;
-      const cn = isSolid(nx + offsets[2][0], ny + offsets[2][1], nz + offsets[2][2]) ? 1 : 0;
-      return vertexAO(s1, s2, cn);
-    }
 
-    function buildChunkMesh(cx, cz) {
-      const key = cx + ',' + cz;
-      const old = chunkMeshes[key];
-      if (old) { scene.remove(old); old.children.forEach(c => { if (c.geometry) c.geometry.dispose(); }); }
-      // Each vert: px,py,pz, nx,ny,nz, r,g,b, u,v = 11 floats
-      const opaqueVerts = [];
-      const transpVerts = [];
-      const ox = cx * CHUNK_SIZE, oz = cz * CHUNK_SIZE;
-      for (let lx = 0; lx < CHUNK_SIZE; lx++) {
-        for (let lz = 0; lz < CHUNK_SIZE; lz++) {
-          const wx = ox + lx, wz = oz + lz;
-          for (let y = -6; y <= 20; y++) {
-            const t = getBlock(wx, y, wz); if (t === 0) continue;
-            for (let fi = 0; fi < 6; fi++) {
-              const face = FACE_DIRS[fi];
-              const nbx = wx + face.dir[0], nby = y + face.dir[1], nbz = wz + face.dir[2];
-              const nb = getBlock(nbx, nby, nbz);
-              if (nb !== 0 && !(nb === 6 && t !== 6)) continue;
-              const c = face.corners;
-              const ax = c[1][0] - c[0][0], ay = c[1][1] - c[0][1], az = c[1][2] - c[0][2];
-              const bx_ = c[2][0] - c[0][0], by_ = c[2][1] - c[0][1], bz_ = c[2][2] - c[0][2];
-              const nx = ay * bz_ - az * by_, ny = az * bx_ - ax * bz_, nz = ax * by_ - ay * bx_;
-              const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-              // Texture UVs
-              const texSlot = getTexSlot(t, fi);
-              const uStart = texSlot / ATLAS_COLS;
-              const uEnd = (texSlot + 1) / ATLAS_COLS;
-              // Only water is transparent
-              const isTransp = (t === 6);
-              const target = isTransp ? transpVerts : opaqueVerts;
-              const ao = [0, 1, 2, 3].map(ci => computeAO(wx, y, wz, fi, ci));
-              for (const idx of [0, 1, 2, 0, 2, 3]) {
-                const aoFactor = 0.4 + (ao[idx] / 3) * 0.6;
-                const fuv = FACE_UVS_PER_FACE[fi][idx];
-                const u = uStart + fuv[0] * (uEnd - uStart);
-                const v = fuv[1];
-                target.push(
-                  wx + c[idx][0], y + c[idx][1], wz + c[idx][2],
-                  nx / nl, ny / nl, nz / nl,
-                  aoFactor, aoFactor, aoFactor,
-                  u, v
+      function buildChunkMesh(cx, cz) {
+        const key = cx + "," + cz;
+        const old = chunkMeshes[key];
+        if (old) {
+          scene.remove(old);
+          old.children.forEach((c) => {
+            if (c.geometry) c.geometry.dispose();
+          });
+        }
+        // Each vert: px,py,pz, nx,ny,nz, r,g,b, u,v = 11 floats
+        const opaqueVerts = [];
+        const transpVerts = [];
+        const ox = cx * CHUNK_SIZE,
+          oz = cz * CHUNK_SIZE;
+        for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+          for (let lz = 0; lz < CHUNK_SIZE; lz++) {
+            const wx = ox + lx,
+              wz = oz + lz;
+            for (let y = -6; y <= 20; y++) {
+              const t = getBlock(wx, y, wz);
+              if (t === 0) continue;
+              for (let fi = 0; fi < 6; fi++) {
+                const face = FACE_DIRS[fi];
+                const nbx = wx + face.dir[0],
+                  nby = y + face.dir[1],
+                  nbz = wz + face.dir[2];
+                const nb = getBlock(nbx, nby, nbz);
+                if (nb !== 0 && !(nb === 6 && t !== 6)) continue;
+                const c = face.corners;
+                const ax = c[1][0] - c[0][0],
+                  ay = c[1][1] - c[0][1],
+                  az = c[1][2] - c[0][2];
+                const bx_ = c[2][0] - c[0][0],
+                  by_ = c[2][1] - c[0][1],
+                  bz_ = c[2][2] - c[0][2];
+                const nx = ay * bz_ - az * by_,
+                  ny = az * bx_ - ax * bz_,
+                  nz = ax * by_ - ay * bx_;
+                const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+                // Texture UVs
+                const texSlot = getTexSlot(t, fi);
+                const uStart = texSlot / ATLAS_COLS;
+                const uEnd = (texSlot + 1) / ATLAS_COLS;
+                // Only water is transparent
+                const isTransp = t === 6;
+                const target = isTransp ? transpVerts : opaqueVerts;
+                const ao = [0, 1, 2, 3].map((ci) =>
+                  computeAO(wx, y, wz, fi, ci),
                 );
+                for (const idx of [0, 1, 2, 0, 2, 3]) {
+                  const aoFactor = 0.4 + (ao[idx] / 3) * 0.6;
+                  const fuv = FACE_UVS_PER_FACE[fi][idx];
+                  const u = uStart + fuv[0] * (uEnd - uStart);
+                  const v = fuv[1];
+                  target.push(
+                    wx + c[idx][0],
+                    y + c[idx][1],
+                    wz + c[idx][2],
+                    nx / nl,
+                    ny / nl,
+                    nz / nl,
+                    aoFactor,
+                    aoFactor,
+                    aoFactor,
+                    u,
+                    v,
+                  );
+                }
               }
             }
           }
         }
-      }
-      const group = new THREE.Group();
-      function makeMesh(verts, mat) {
-        if (verts.length === 0) return;
-        const count = verts.length / 11;
-        const pos = new Float32Array(count * 3);
-        const nrm = new Float32Array(count * 3);
-        const col = new Float32Array(count * 3);
-        const uvs = new Float32Array(count * 2);
-        for (let i = 0; i < count; i++) {
-          const o = i * 11;
-          pos[i * 3] = verts[o]; pos[i * 3 + 1] = verts[o + 1]; pos[i * 3 + 2] = verts[o + 2];
-          nrm[i * 3] = verts[o + 3]; nrm[i * 3 + 1] = verts[o + 4]; nrm[i * 3 + 2] = verts[o + 5];
-          col[i * 3] = verts[o + 6]; col[i * 3 + 1] = verts[o + 7]; col[i * 3 + 2] = verts[o + 8];
-          uvs[i * 2] = verts[o + 9]; uvs[i * 2 + 1] = verts[o + 10];
+        const group = new THREE.Group();
+        function makeMesh(verts, mat) {
+          if (verts.length === 0) return;
+          const count = verts.length / 11;
+          const pos = new Float32Array(count * 3);
+          const nrm = new Float32Array(count * 3);
+          const col = new Float32Array(count * 3);
+          const uvs = new Float32Array(count * 2);
+          for (let i = 0; i < count; i++) {
+            const o = i * 11;
+            pos[i * 3] = verts[o];
+            pos[i * 3 + 1] = verts[o + 1];
+            pos[i * 3 + 2] = verts[o + 2];
+            nrm[i * 3] = verts[o + 3];
+            nrm[i * 3 + 1] = verts[o + 4];
+            nrm[i * 3 + 2] = verts[o + 5];
+            col[i * 3] = verts[o + 6];
+            col[i * 3 + 1] = verts[o + 7];
+            col[i * 3 + 2] = verts[o + 8];
+            uvs[i * 2] = verts[o + 9];
+            uvs[i * 2 + 1] = verts[o + 10];
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+          geo.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+          geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+          geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+          const m = new THREE.Mesh(geo, mat);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          group.add(m);
         }
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-        const m = new THREE.Mesh(geo, mat);
-        m.castShadow = true; m.receiveShadow = true;
-        group.add(m);
+        makeMesh(opaqueVerts, chunkMat);
+        makeMesh(transpVerts, chunkMatTransp);
+        scene.add(group);
+        chunkMeshes[key] = group;
       }
-      makeMesh(opaqueVerts, chunkMat);
-      makeMesh(transpVerts, chunkMatTransp);
-      scene.add(group);
-      chunkMeshes[key] = group;
-    }
 
-    function rebuildChunkAt(wx, wz) {
-      const cx = Math.floor(wx / CHUNK_SIZE), cz = Math.floor(wz / CHUNK_SIZE);
-      if (chunkMeshes[cx + ',' + cz] !== undefined || isChunkInRange(cx, cz)) buildChunkMesh(cx, cz);
-      const lx = wx - cx * CHUNK_SIZE, lz = wz - cz * CHUNK_SIZE;
-      if (lx === 0 && chunkMeshes[(cx - 1) + ',' + cz] !== undefined) buildChunkMesh(cx - 1, cz);
-      if (lx === CHUNK_SIZE - 1 && chunkMeshes[(cx + 1) + ',' + cz] !== undefined) buildChunkMesh(cx + 1, cz);
-      if (lz === 0 && chunkMeshes[cx + ',' + (cz - 1)] !== undefined) buildChunkMesh(cx, cz - 1);
-      if (lz === CHUNK_SIZE - 1 && chunkMeshes[cx + ',' + (cz + 1)] !== undefined) buildChunkMesh(cx, cz + 1);
-    }
+      function rebuildChunkAt(wx, wz) {
+        const cx = Math.floor(wx / CHUNK_SIZE),
+          cz = Math.floor(wz / CHUNK_SIZE);
+        if (chunkMeshes[cx + "," + cz] !== undefined || isChunkInRange(cx, cz))
+          buildChunkMesh(cx, cz);
+        const lx = wx - cx * CHUNK_SIZE,
+          lz = wz - cz * CHUNK_SIZE;
+        if (lx === 0 && chunkMeshes[cx - 1 + "," + cz] !== undefined)
+          buildChunkMesh(cx - 1, cz);
+        if (
+          lx === CHUNK_SIZE - 1 &&
+          chunkMeshes[cx + 1 + "," + cz] !== undefined
+        )
+          buildChunkMesh(cx + 1, cz);
+        if (lz === 0 && chunkMeshes[cx + "," + (cz - 1)] !== undefined)
+          buildChunkMesh(cx, cz - 1);
+        if (
+          lz === CHUNK_SIZE - 1 &&
+          chunkMeshes[cx + "," + (cz + 1)] !== undefined
+        )
+          buildChunkMesh(cx, cz + 1);
+      }
 
-    function isChunkInRange(cx, cz) {
-      const pcx = Math.floor(playerPos.x / CHUNK_SIZE), pcz = Math.floor(playerPos.z / CHUNK_SIZE);
-      const dx = cx - pcx, dz = cz - pcz;
-      return dx * dx + dz * dz <= RENDER_DIST * RENDER_DIST;
-    }
+      function isChunkInRange(cx, cz) {
+        const pcx = Math.floor(playerPos.x / CHUNK_SIZE),
+          pcz = Math.floor(playerPos.z / CHUNK_SIZE);
+        const dx = cx - pcx,
+          dz = cz - pcz;
+        return dx * dx + dz * dz <= RENDER_DIST * RENDER_DIST;
+      }
 
-    const blockDiffs = [];
-    function setBlock(x, y, z, t, fromNetwork) {
-      setBlockData(x, y, z, t); rebuildChunkAt(x, z);
-      if (!fromNetwork) blockDiffs.push({ x, y, z, t });
-    }
+      const blockDiffs = [];
+      function setBlock(x, y, z, t, fromNetwork) {
+        setBlockData(x, y, z, t);
+        rebuildChunkAt(x, z);
+        if (!fromNetwork) blockDiffs.push({ x, y, z, t });
+      }
 
-    /* ================================================================
+      /* ================================================================
        RENDER DISTANCE MANAGEMENT
     ================================================================ */
-    let lastPCX = -999, lastPCZ = -999;
-    function updateLoadedChunks() {
-      const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
-      const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
-      if (pcx === lastPCX && pcz === lastPCZ) return;
-      lastPCX = pcx; lastPCZ = pcz;
-      const needed = new Set();
-      for (let dx = -RENDER_DIST; dx <= RENDER_DIST; dx++) {
-        for (let dz = -RENDER_DIST; dz <= RENDER_DIST; dz++) {
-          if (dx * dx + dz * dz > RENDER_DIST * RENDER_DIST) continue;
-          const cx = pcx + dx, cz = pcz + dz;
-          if (cx < 0 || cx >= CHUNKS || cz < 0 || cz >= CHUNKS) continue;
-          needed.add(cx + ',' + cz);
+      let lastPCX = -999,
+        lastPCZ = -999;
+      function updateLoadedChunks() {
+        const pcx = Math.floor(playerPos.x / CHUNK_SIZE);
+        const pcz = Math.floor(playerPos.z / CHUNK_SIZE);
+        if (pcx === lastPCX && pcz === lastPCZ) return;
+        lastPCX = pcx;
+        lastPCZ = pcz;
+        const needed = new Set();
+        for (let dx = -RENDER_DIST; dx <= RENDER_DIST; dx++) {
+          for (let dz = -RENDER_DIST; dz <= RENDER_DIST; dz++) {
+            if (dx * dx + dz * dz > RENDER_DIST * RENDER_DIST) continue;
+            const cx = pcx + dx,
+              cz = pcz + dz;
+            if (cx < 0 || cx >= CHUNKS || cz < 0 || cz >= CHUNKS) continue;
+            needed.add(cx + "," + cz);
+          }
+        }
+        for (const key in chunkMeshes) {
+          if (!needed.has(key)) {
+            scene.remove(chunkMeshes[key]);
+            chunkMeshes[key].children.forEach((c) => {
+              if (c.geometry) c.geometry.dispose();
+            });
+            delete chunkMeshes[key];
+          }
+        }
+        for (const key of needed) {
+          if (!chunkMeshes[key]) {
+            const [cx, cz] = key.split(",").map(Number);
+            buildChunkMesh(cx, cz);
+          }
         }
       }
-      for (const key in chunkMeshes) {
-        if (!needed.has(key)) {
-          scene.remove(chunkMeshes[key]);
-          chunkMeshes[key].children.forEach(c => { if (c.geometry) c.geometry.dispose(); });
-          delete chunkMeshes[key];
-        }
-      }
-      for (const key of needed) {
-        if (!chunkMeshes[key]) {
-          const [cx, cz] = key.split(',').map(Number);
-          buildChunkMesh(cx, cz);
-        }
-      }
-    }
 
-    /* ================================================================
+      /* ================================================================
        TERRAIN GENERATION
     ================================================================ */
-    function generateWorld() {
-      for (let x = 0; x < WORLD_SIZE; x++) for (let z = 0; z < WORLD_SIZE; z++) {
-        const h = getHeight(x, z);
-        setBlockData(x, -6, z, 8);
-        for (let y = -5; y <= h - 3; y++) setBlockData(x, y, z, 3);
-        for (let y = Math.max(-5, h - 2); y < h; y++) setBlockData(x, y, z, 2);
-        if (h <= -2) { setBlockData(x, h, z, 7); for (let wy = h + 1; wy <= -1; wy++) setBlockData(x, wy, z, 6); }
-        else setBlockData(x, h, z, 1);
+      function generateWorld() {
+        for (let x = 0; x < WORLD_SIZE; x++)
+          for (let z = 0; z < WORLD_SIZE; z++) {
+            const h = getHeight(x, z);
+            setBlockData(x, -6, z, 8);
+            for (let y = -5; y <= h - 3; y++) setBlockData(x, y, z, 3);
+            for (let y = Math.max(-5, h - 2); y < h; y++)
+              setBlockData(x, y, z, 2);
+            if (h <= -2) {
+              setBlockData(x, h, z, 7);
+              for (let wy = h + 1; wy <= -1; wy++) setBlockData(x, wy, z, 6);
+            } else setBlockData(x, h, z, 1);
+          }
+        const rng = mulberry32(SEED + 42);
+        for (let x = 3; x < WORLD_SIZE - 3; x += 2)
+          for (let z = 3; z < WORLD_SIZE - 3; z += 2) {
+            const h = getHeight(x, z);
+            if (h < 0 || rng() > 0.08) continue;
+            const trunk = 4 + Math.floor(rng() * 2);
+            for (let y = h + 1; y <= h + trunk; y++) setBlockData(x, y, z, 4);
+            for (let dx = -2; dx <= 2; dx++)
+              for (let dz = -2; dz <= 2; dz++)
+                for (let dy = -1; dy <= 1; dy++) {
+                  if (Math.abs(dx) === 2 && Math.abs(dz) === 2 && dy !== 0)
+                    continue;
+                  const lx = x + dx,
+                    ly = h + trunk + dy,
+                    lz = z + dz;
+                  if (getBlock(lx, ly, lz) === 0) setBlockData(lx, ly, lz, 5);
+                }
+          }
+        // Chunks built on demand by updateLoadedChunks()
       }
-      const rng = mulberry32(SEED + 42);
-      for (let x = 3; x < WORLD_SIZE - 3; x += 2) for (let z = 3; z < WORLD_SIZE - 3; z += 2) {
-        const h = getHeight(x, z); if (h < 0 || rng() > 0.08) continue;
-        const trunk = 4 + Math.floor(rng() * 2);
-        for (let y = h + 1; y <= h + trunk; y++) setBlockData(x, y, z, 4);
-        for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -1; dy <= 1; dy++) {
-          if (Math.abs(dx) === 2 && Math.abs(dz) === 2 && dy !== 0) continue;
-          const lx = x + dx, ly = h + trunk + dy, lz = z + dz;
-          if (getBlock(lx, ly, lz) === 0) setBlockData(lx, ly, lz, 5);
-        }
-      }
-      // Chunks built on demand by updateLoadedChunks()
-    }
-    generateWorld();
+      generateWorld();
 
-    /* ================================================================
+      /* ================================================================
        PLAYER STATE
     ================================================================ */
-    let myName = '';
-    const spawnX = WORLD_SIZE / 2, spawnZ = WORLD_SIZE / 2;
-    const spawnH = getHeight(spawnX, spawnZ);
-    const playerPos = new THREE.Vector3(spawnX + 0.5, spawnH + 2 + PLAYER_H, spawnZ + 0.5);
-    camera.position.copy(playerPos);
-    let yaw = 0, pitch = 0, velY = 0, onGround = false, selectedSlot = 0;
-    let isSprinting = false, isCrouching = false;
-    let health = MAX_HEALTH;
-    let fallStartY = null; // track Y when leaving ground
-    let isDead = false;
+      let myName = "";
+      const spawnX = WORLD_SIZE / 2,
+        spawnZ = WORLD_SIZE / 2;
+      const spawnH = getHeight(spawnX, spawnZ);
+      const playerPos = new THREE.Vector3(
+        spawnX + 0.5,
+        spawnH + 2 + PLAYER_H,
+        spawnZ + 0.5,
+      );
+      camera.position.copy(playerPos);
+      let yaw = 0,
+        pitch = 0,
+        velY = 0,
+        onGround = false,
+        selectedSlot = 0;
+      let isSprinting = false,
+        isCrouching = false;
+      let health = MAX_HEALTH;
+      let fallStartY = null; // track Y when leaving ground
+      let isDead = false;
 
-    /* Sprint double-tap detection */
-    let lastWTime = 0;
-    const DOUBLE_TAP_MS = 300;
+      /* Sprint double-tap detection */
+      let lastWTime = 0;
+      const DOUBLE_TAP_MS = 300;
 
-    const keys = {};
-    document.addEventListener('keydown', e => {
-      if (isDead) return;
-      if (chatOpen && e.code !== 'Escape') return;
-      keys[e.code] = true;
-
-      // Sprint: double-tap W
-      if (e.code === 'KeyW' && !e.repeat) {
-        const now = performance.now();
-        if (now - lastWTime < DOUBLE_TAP_MS) { isSprinting = true; }
-        lastWTime = now;
-      }
-
-      // Crouch
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') isCrouching = true;
-
-      // Hotbar (1-9, 1 = fist)
-      const n = parseInt(e.key);
-      if (n >= 1 && n <= BLOCK_TYPES.length) { selectedSlot = n - 1; buildHotbar(); }
-
-      if (e.code === 'KeyT' && locked && !chatOpen) { e.preventDefault(); openChat(); }
-    });
-    document.addEventListener('keyup', e => {
-      keys[e.code] = false;
-      if (e.code === 'KeyW') isSprinting = false;
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') isCrouching = false;
-    });
-
-    /* ================================================================
-       HEALTH SYSTEM
-    ================================================================ */
-    const healthBar = document.getElementById('health-bar');
-    const deathScreen = document.getElementById('death-screen');
-    const respawnBtn = document.getElementById('respawn-btn');
-
-    function renderHealth() {
-      healthBar.innerHTML = '';
-      for (let i = 0; i < MAX_HEALTH; i++) {
-        const h = document.createElement('div');
-        h.className = 'heart';
-        if (i < health) {
-          h.textContent = '❤️';
-        } else {
-          h.textContent = '🖤';
-        }
-        healthBar.appendChild(h);
-      }
-    }
-    renderHealth();
-
-    function takeDamage(amount) {
-      if (isDead) return;
-      health = Math.max(0, health - amount);
-      renderHealth();
-      // Flash hearts
-      const hearts = healthBar.querySelectorAll('.heart');
-      hearts.forEach(h => { h.classList.add('damage'); setTimeout(() => h.classList.remove('damage'), 200); });
-
-      if (health <= 0) die(lastAttacker);
-    }
-
-    function die(killerName) {
-      isDead = true;
-      deathScreen.style.display = 'flex';
-      document.exitPointerLock();
-
-      // Tell others we died so they hide our model
-      wio.ws.emit('player-dead', { id: myId });
-
-      // Announce death
-      if (killerName) {
-        const msg = `${myName} was killed by ${killerName}`;
-        addChatMsg(null, msg, true);
-        wio.ws.emit('chat', { id: myId, name: '☠️', text: msg });
-      } else {
-        const msg = `${myName} died`;
-        addChatMsg(null, msg, true);
-        wio.ws.emit('chat', { id: myId, name: '☠️', text: msg });
-      }
-
-      // 3-second respawn countdown
-      respawnBtn.disabled = true;
-      respawnBtn.style.opacity = '0.5';
-      respawnBtn.style.cursor = 'not-allowed';
-      let countdown = 3;
-      respawnBtn.textContent = `Respawn (${countdown}s)`;
-      const timer = setInterval(() => {
-        countdown--;
-        if (countdown <= 0) {
-          clearInterval(timer);
-          respawnBtn.textContent = 'Respawn';
-          respawnBtn.disabled = false;
-          respawnBtn.style.opacity = '1';
-          respawnBtn.style.cursor = 'pointer';
-        } else {
-          respawnBtn.textContent = `Respawn (${countdown}s)`;
-        }
-      }, 1000);
-    }
-
-    function respawn() {
-      if (respawnBtn.disabled) return;
-      isDead = false;
-      health = MAX_HEALTH;
-      lastAttacker = null;
-      renderHealth();
-      deathScreen.style.display = 'none';
-      playerPos.set(spawnX + 0.5, spawnH + 5 + PLAYER_H, spawnZ + 0.5);
-      velY = 0; fallStartY = null;
-      if (isMobile) { locked = true; crosshair.style.display = 'block'; }
-      else renderer.domElement.requestPointerLock();
-      // Tell others we respawned
-      wio.ws.emit('player-respawn', { id: myId, pos: { x: playerPos.x, y: playerPos.y, z: playerPos.z } });
-    }
-    respawnBtn.addEventListener('click', respawn);
-
-    /* ================================================================
-       USERNAME MODAL
-    ================================================================ */
-    const usernameModal = document.getElementById('username-modal');
-    const nameInput = document.getElementById('name-input');
-    const playBtn = document.getElementById('play-btn');
-
-    function startGame() {
-      myName = nameInput.value.trim() || 'Steve';
-      usernameModal.style.display = 'none';
-      if (isMobile) {
-        locked = true;
-        crosshair.style.display = 'block';
-        lockOverlay.style.display = 'none';
-      } else {
-        lockOverlay.style.display = 'flex';
-      }
-      if (wio.ws.connected) {
-        wio.ws.emit('player-join', { id: myId, color: myColor, name: myName, pos: playerPos, yaw });
-      }
-    }
-    playBtn.addEventListener('click', startGame);
-    nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
-    nameInput.focus();
-
-    /* ================================================================
-       POINTER LOCK
-    ================================================================ */
-    const lockOverlay = document.getElementById('lock-overlay');
-    const crosshair = document.getElementById('crosshair');
-    let locked = false;
-
-    lockOverlay.addEventListener('click', () => {
-      if (isMobile) { locked = true; crosshair.style.display = 'block'; lockOverlay.style.display = 'none'; }
-      else renderer.domElement.requestPointerLock();
-    });
-    document.addEventListener('pointerlockchange', () => {
-      locked = !!document.pointerLockElement;
-      if (!chatOpen && !isDead) {
-        lockOverlay.style.display = locked ? 'none' : (myName ? 'flex' : 'none');
-      }
-      crosshair.style.display = locked ? 'block' : 'none';
-    });
-    document.addEventListener('mousemove', e => {
-      if (!locked) return;
-      yaw -= e.movementX * 0.002;
-      pitch -= e.movementY * 0.002;
-      pitch = Math.max(-1.55, Math.min(1.55, pitch));
-    });
-
-    /* ================================================================
-       MOBILE TOUCH CONTROLS
-    ================================================================ */
-    if (isMobile) {
-      const joystickZone = document.getElementById('joystick-zone');
-      const joystickInner = document.getElementById('joystick-inner');
-      let joyTouchId = null, joyCenterX = 0, joyCenterY = 0;
-      let lookTouchId = null, lookLastX = 0, lookLastY = 0;
-
-      const landscapeWarning = document.getElementById('landscape-warning');
-      function checkOrientation() {
-        const isPortrait = window.innerHeight > window.innerWidth;
-        landscapeWarning.style.display = isPortrait ? 'flex' : 'none';
-      }
-      window.addEventListener('resize', checkOrientation);
-      checkOrientation();
-
-      function isMobileControl(el) {
-        return el && (el.closest('#joystick-zone') || el.closest('.touch-btn') ||
-          el.closest('.hotbar-slot') || el.closest('#username-modal') ||
-          el.closest('#death-screen') || el.closest('#chat-input-wrap') ||
-          el.closest('#landscape-warning') || el.closest('#chat-send-btn'));
-      }
-
-      document.addEventListener('touchstart', e => {
-        for (const touch of e.changedTouches) {
-          const el = document.elementFromPoint(touch.clientX, touch.clientY);
-          if (el && el.closest('#joystick-zone')) {
-            e.preventDefault();
-            joyTouchId = touch.identifier;
-            const rect = joystickZone.getBoundingClientRect();
-            joyCenterX = rect.left + rect.width / 2;
-            joyCenterY = rect.top + rect.height / 2;
-          } else if (!isMobileControl(el) && lookTouchId === null && locked && !isDead) {
-            lookTouchId = touch.identifier;
-            lookLastX = touch.clientX;
-            lookLastY = touch.clientY;
-          }
-        }
-      }, { passive: false });
-
-      document.addEventListener('touchmove', e => {
-        for (const touch of e.changedTouches) {
-          if (touch.identifier === joyTouchId) {
-            e.preventDefault();
-            let dx = touch.clientX - joyCenterX;
-            let dy = touch.clientY - joyCenterY;
-            const maxDist = 45;
-            const dist = Math.sqrt(dx * dx + dy * dy);
-            if (dist > maxDist) { dx = dx / dist * maxDist; dy = dy / dist * maxDist; }
-            joystickInner.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-            mobileJoyX = dx / maxDist;
-            mobileJoyY = dy / maxDist;
-          }
-          if (touch.identifier === lookTouchId) {
-            e.preventDefault();
-            const dx = touch.clientX - lookLastX;
-            const dy = touch.clientY - lookLastY;
-            yaw -= dx * 0.004;
-            pitch -= dy * 0.004;
-            pitch = Math.max(-1.55, Math.min(1.55, pitch));
-            lookLastX = touch.clientX;
-            lookLastY = touch.clientY;
-          }
-        }
-      }, { passive: false });
-
-      document.addEventListener('touchend', e => {
-        for (const touch of e.changedTouches) {
-          if (touch.identifier === joyTouchId) {
-            joyTouchId = null;
-            mobileJoyX = 0;
-            mobileJoyY = 0;
-            joystickInner.style.transform = 'translate(-50%, -50%)';
-          }
-          if (touch.identifier === lookTouchId) {
-            lookTouchId = null;
-          }
-        }
-      });
-
-      document.getElementById('touch-jump').addEventListener('touchstart', e => {
-        e.preventDefault();
-        mobileJump = true;
-      });
-      document.getElementById('touch-jump').addEventListener('touchend', e => {
-        mobileJump = false;
-      });
-
-      document.getElementById('touch-break').addEventListener('touchstart', e => {
-        e.preventDefault();
-        if (!locked || isDead) return;
-        const currentType = BLOCK_TYPES[selectedSlot];
-        if (currentType.isFist) {
-          punchAnim = 1;
-          const hitPeer = tryPunchPlayer();
-          if (!hitPeer) {
-            const target = getTargetBlock();
-            if (target) {
-              const { x, y, z } = target.breakPos;
-              if (getBlock(x, y, z) !== 8) {
-                setBlock(x, y, z, 0);
-                wio.ws.emit('block-change', { x, y, z, t: 0 });
-              }
-            }
-          }
-        } else {
-          const target = getTargetBlock();
-          if (target) {
-            const { x, y, z } = target.breakPos;
-            if (getBlock(x, y, z) !== 8) {
-              setBlock(x, y, z, 0);
-              wio.ws.emit('block-change', { x, y, z, t: 0 });
-            }
-          }
-        }
-      });
-
-      document.getElementById('touch-place').addEventListener('touchstart', e => {
-        e.preventDefault();
-        if (!locked || isDead) return;
-        const currentType = BLOCK_TYPES[selectedSlot];
-        if (currentType.isFist) return;
-        const target = getTargetBlock();
-        if (!target) return;
-        const { x, y, z } = target.placePos;
-        if (wouldOverlapPlayer(x, y, z)) return;
-        setBlock(x, y, z, currentType.id);
-        wio.ws.emit('block-change', { x, y, z, t: currentType.id });
-      });
-
-      document.getElementById('touch-chat').addEventListener('touchstart', e => {
-        e.preventDefault();
+      const keys = {};
+      document.addEventListener("keydown", (e) => {
         if (isDead) return;
-        if (chatOpen) {
-          mobileSendChat();
-        } else {
+        if (chatOpen && e.code !== "Escape") return;
+        keys[e.code] = true;
+
+        // Sprint: double-tap W
+        if (e.code === "KeyW" && !e.repeat) {
+          const now = performance.now();
+          if (now - lastWTime < DOUBLE_TAP_MS) {
+            isSprinting = true;
+          }
+          lastWTime = now;
+        }
+
+        // Crouch
+        if (e.code === "ShiftLeft" || e.code === "ShiftRight")
+          isCrouching = true;
+
+        // Hotbar (1-9, 1 = fist)
+        const n = parseInt(e.key);
+        if (n >= 1 && n <= BLOCK_TYPES.length) {
+          selectedSlot = n - 1;
+          buildHotbar();
+        }
+
+        if (e.code === "KeyT" && locked && !chatOpen) {
+          e.preventDefault();
           openChat();
         }
       });
-    }
+      document.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+        if (e.code === "KeyW") isSprinting = false;
+        if (e.code === "ShiftLeft" || e.code === "ShiftRight")
+          isCrouching = false;
+      });
 
-    /* ================================================================
+      /* ================================================================
+       HEALTH SYSTEM
+    ================================================================ */
+      const healthBar = document.getElementById("health-bar");
+      const deathScreen = document.getElementById("death-screen");
+      const respawnBtn = document.getElementById("respawn-btn");
+
+      function renderHealth() {
+        healthBar.innerHTML = "";
+        for (let i = 0; i < MAX_HEALTH; i++) {
+          const h = document.createElement("div");
+          h.className = "heart";
+          if (i < health) {
+            h.textContent = "❤️";
+          } else {
+            h.textContent = "🖤";
+          }
+          healthBar.appendChild(h);
+        }
+      }
+      renderHealth();
+
+      function takeDamage(amount) {
+        if (isDead) return;
+        health = Math.max(0, health - amount);
+        renderHealth();
+        // Flash hearts
+        const hearts = healthBar.querySelectorAll(".heart");
+        hearts.forEach((h) => {
+          h.classList.add("damage");
+          setTimeout(() => h.classList.remove("damage"), 200);
+        });
+
+        if (health <= 0) die(lastAttacker);
+      }
+
+      function die(killerName) {
+        isDead = true;
+        deathScreen.style.display = "flex";
+        document.exitPointerLock();
+
+        // Tell others we died so they hide our model
+        wio.ws.emit("player-dead", { id: myId });
+
+        // Announce death
+        if (killerName) {
+          const msg = `${myName} was killed by ${killerName}`;
+          addChatMsg(null, msg, true);
+          wio.ws.emit("chat", { id: myId, name: "☠️", text: msg });
+        } else {
+          const msg = `${myName} died`;
+          addChatMsg(null, msg, true);
+          wio.ws.emit("chat", { id: myId, name: "☠️", text: msg });
+        }
+
+        // 3-second respawn countdown
+        respawnBtn.disabled = true;
+        respawnBtn.style.opacity = "0.5";
+        respawnBtn.style.cursor = "not-allowed";
+        let countdown = 3;
+        respawnBtn.textContent = `Respawn (${countdown}s)`;
+        const timer = setInterval(() => {
+          countdown--;
+          if (countdown <= 0) {
+            clearInterval(timer);
+            respawnBtn.textContent = "Respawn";
+            respawnBtn.disabled = false;
+            respawnBtn.style.opacity = "1";
+            respawnBtn.style.cursor = "pointer";
+          } else {
+            respawnBtn.textContent = `Respawn (${countdown}s)`;
+          }
+        }, 1000);
+      }
+
+      function respawn() {
+        if (respawnBtn.disabled) return;
+        isDead = false;
+        health = MAX_HEALTH;
+        lastAttacker = null;
+        renderHealth();
+        deathScreen.style.display = "none";
+        playerPos.set(spawnX + 0.5, spawnH + 5 + PLAYER_H, spawnZ + 0.5);
+        velY = 0;
+        fallStartY = null;
+        if (isMobile) {
+          locked = true;
+          crosshair.style.display = "block";
+        } else renderer.domElement.requestPointerLock();
+        // Tell others we respawned
+        wio.ws.emit("player-respawn", {
+          id: myId,
+          pos: { x: playerPos.x, y: playerPos.y, z: playerPos.z },
+        });
+      }
+      respawnBtn.addEventListener("click", respawn);
+
+      /* ================================================================
+       USERNAME MODAL
+    ================================================================ */
+      const usernameModal = document.getElementById("username-modal");
+      const nameInput = document.getElementById("name-input");
+      const playBtn = document.getElementById("play-btn");
+
+      function startGame() {
+        myName = nameInput.value.trim() || "Steve";
+        usernameModal.style.display = "none";
+        if (isMobile) {
+          locked = true;
+          crosshair.style.display = "block";
+          lockOverlay.style.display = "none";
+        } else {
+          lockOverlay.style.display = "flex";
+        }
+        if (wio.ws.connected) {
+          wio.ws.emit("player-join", {
+            id: myId,
+            color: myColor,
+            name: myName,
+            pos: playerPos,
+            yaw,
+          });
+        }
+      }
+      playBtn.addEventListener("click", startGame);
+      nameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") startGame();
+      });
+      nameInput.focus();
+
+      /* ================================================================
+       POINTER LOCK
+    ================================================================ */
+      const lockOverlay = document.getElementById("lock-overlay");
+      const crosshair = document.getElementById("crosshair");
+      let locked = false;
+
+      lockOverlay.addEventListener("click", () => {
+        if (isMobile) {
+          locked = true;
+          crosshair.style.display = "block";
+          lockOverlay.style.display = "none";
+        } else renderer.domElement.requestPointerLock();
+      });
+      document.addEventListener("pointerlockchange", () => {
+        locked = !!document.pointerLockElement;
+        if (!chatOpen && !isDead) {
+          lockOverlay.style.display = locked
+            ? "none"
+            : myName
+              ? "flex"
+              : "none";
+        }
+        crosshair.style.display = locked ? "block" : "none";
+      });
+      document.addEventListener("mousemove", (e) => {
+        if (!locked) return;
+        yaw -= e.movementX * 0.002;
+        pitch -= e.movementY * 0.002;
+        pitch = Math.max(-1.55, Math.min(1.55, pitch));
+      });
+
+      /* ================================================================
+       MOBILE TOUCH CONTROLS
+    ================================================================ */
+      if (isMobile) {
+        const joystickZone = document.getElementById("joystick-zone");
+        const joystickInner = document.getElementById("joystick-inner");
+        let joyTouchId = null,
+          joyCenterX = 0,
+          joyCenterY = 0;
+        let lookTouchId = null,
+          lookLastX = 0,
+          lookLastY = 0;
+
+        const landscapeWarning = document.getElementById("landscape-warning");
+        function checkOrientation() {
+          const isPortrait = window.innerHeight > window.innerWidth;
+          landscapeWarning.style.display = isPortrait ? "flex" : "none";
+        }
+        window.addEventListener("resize", checkOrientation);
+        checkOrientation();
+
+        function isMobileControl(el) {
+          return (
+            el &&
+            (el.closest("#joystick-zone") ||
+              el.closest(".touch-btn") ||
+              el.closest(".hotbar-slot") ||
+              el.closest("#username-modal") ||
+              el.closest("#death-screen") ||
+              el.closest("#chat-input-wrap") ||
+              el.closest("#landscape-warning") ||
+              el.closest("#chat-send-btn"))
+          );
+        }
+
+        document.addEventListener(
+          "touchstart",
+          (e) => {
+            for (const touch of e.changedTouches) {
+              const el = document.elementFromPoint(
+                touch.clientX,
+                touch.clientY,
+              );
+              if (el && el.closest("#joystick-zone")) {
+                e.preventDefault();
+                joyTouchId = touch.identifier;
+                const rect = joystickZone.getBoundingClientRect();
+                joyCenterX = rect.left + rect.width / 2;
+                joyCenterY = rect.top + rect.height / 2;
+              } else if (
+                !isMobileControl(el) &&
+                lookTouchId === null &&
+                locked &&
+                !isDead
+              ) {
+                lookTouchId = touch.identifier;
+                lookLastX = touch.clientX;
+                lookLastY = touch.clientY;
+              }
+            }
+          },
+          { passive: false },
+        );
+
+        document.addEventListener(
+          "touchmove",
+          (e) => {
+            for (const touch of e.changedTouches) {
+              if (touch.identifier === joyTouchId) {
+                e.preventDefault();
+                let dx = touch.clientX - joyCenterX;
+                let dy = touch.clientY - joyCenterY;
+                const maxDist = 45;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist > maxDist) {
+                  dx = (dx / dist) * maxDist;
+                  dy = (dy / dist) * maxDist;
+                }
+                joystickInner.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+                mobileJoyX = dx / maxDist;
+                mobileJoyY = dy / maxDist;
+              }
+              if (touch.identifier === lookTouchId) {
+                e.preventDefault();
+                const dx = touch.clientX - lookLastX;
+                const dy = touch.clientY - lookLastY;
+                yaw -= dx * 0.004;
+                pitch -= dy * 0.004;
+                pitch = Math.max(-1.55, Math.min(1.55, pitch));
+                lookLastX = touch.clientX;
+                lookLastY = touch.clientY;
+              }
+            }
+          },
+          { passive: false },
+        );
+
+        document.addEventListener("touchend", (e) => {
+          for (const touch of e.changedTouches) {
+            if (touch.identifier === joyTouchId) {
+              joyTouchId = null;
+              mobileJoyX = 0;
+              mobileJoyY = 0;
+              joystickInner.style.transform = "translate(-50%, -50%)";
+            }
+            if (touch.identifier === lookTouchId) {
+              lookTouchId = null;
+            }
+          }
+        });
+
+        document
+          .getElementById("touch-jump")
+          .addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            mobileJump = true;
+          });
+        document
+          .getElementById("touch-jump")
+          .addEventListener("touchend", (e) => {
+            mobileJump = false;
+          });
+
+        document
+          .getElementById("touch-break")
+          .addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            if (!locked || isDead) return;
+            const currentType = BLOCK_TYPES[selectedSlot];
+            if (currentType.isFist) {
+              punchAnim = 1;
+              const hitPeer = tryPunchPlayer();
+              if (!hitPeer) {
+                const target = getTargetBlock();
+                if (target) {
+                  const { x, y, z } = target.breakPos;
+                  if (getBlock(x, y, z) !== 8) {
+                    setBlock(x, y, z, 0);
+                    wio.ws.emit("block-change", { x, y, z, t: 0 });
+                  }
+                }
+              }
+            } else {
+              const target = getTargetBlock();
+              if (target) {
+                const { x, y, z } = target.breakPos;
+                if (getBlock(x, y, z) !== 8) {
+                  setBlock(x, y, z, 0);
+                  wio.ws.emit("block-change", { x, y, z, t: 0 });
+                }
+              }
+            }
+          });
+
+        document
+          .getElementById("touch-place")
+          .addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            if (!locked || isDead) return;
+            const currentType = BLOCK_TYPES[selectedSlot];
+            if (currentType.isFist) return;
+            const target = getTargetBlock();
+            if (!target) return;
+            const { x, y, z } = target.placePos;
+            if (wouldOverlapPlayer(x, y, z)) return;
+            setBlock(x, y, z, currentType.id);
+            wio.ws.emit("block-change", { x, y, z, t: currentType.id });
+          });
+
+        document
+          .getElementById("touch-chat")
+          .addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            if (isDead) return;
+            if (chatOpen) {
+              mobileSendChat();
+            } else {
+              openChat();
+            }
+          });
+      }
+
+      /* ================================================================
        CHAT
     ================================================================ */
-    const chatMessages = document.getElementById('chat-messages');
-    const chatInputWrap = document.getElementById('chat-input-wrap');
-    const chatInput = document.getElementById('chat-input');
-    let chatOpen = false;
+      const chatMessages = document.getElementById("chat-messages");
+      const chatInputWrap = document.getElementById("chat-input-wrap");
+      const chatInput = document.getElementById("chat-input");
+      let chatOpen = false;
 
-    function openChat() {
-      chatOpen = true; chatInputWrap.classList.add('open');
-      chatInput.focus(); document.exitPointerLock();
-    }
-    function closeChat() {
-      chatOpen = false; chatInputWrap.classList.remove('open'); chatInput.value = '';
-      lockOverlay.style.display = 'none';
-      chatInput.blur();
-    }
-    function mobileSendChat() {
-      const text = chatInput.value.trim();
-      if (text) { addChatMsg(myName, text); wio.ws.emit('chat', { id: myId, name: myName, text }); }
-      closeChat();
-      if (!isMobile) renderer.domElement.requestPointerLock();
-    }
-    chatInput.addEventListener('keydown', e => {
-      e.stopPropagation();
-      if (e.key === 'Enter') { mobileSendChat(); }
-      if (e.key === 'Escape') { closeChat(); if (!isMobile) renderer.domElement.requestPointerLock(); }
-    });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && chatOpen) closeChat(); });
-    document.getElementById('chat-send-btn').addEventListener('click', () => { mobileSendChat(); });
-
-    function addChatMsg(name, text, system) {
-      const el = document.createElement('div');
-      el.className = 'chat-msg' + (system ? ' system' : '');
-      if (system) { el.textContent = text; }
-      else {
-        const n = document.createElement('span'); n.className = 'chat-name'; n.textContent = name + ':';
-        el.appendChild(n); el.appendChild(document.createTextNode(' ' + text));
+      function openChat() {
+        chatOpen = true;
+        chatInputWrap.classList.add("open");
+        chatInput.focus();
+        document.exitPointerLock();
       }
-      chatMessages.appendChild(el);
-      while (chatMessages.children.length > 30) chatMessages.removeChild(chatMessages.firstChild);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
+      function closeChat() {
+        chatOpen = false;
+        chatInputWrap.classList.remove("open");
+        chatInput.value = "";
+        lockOverlay.style.display = "none";
+        chatInput.blur();
+      }
+      function mobileSendChat() {
+        const text = chatInput.value.trim();
+        if (text) {
+          addChatMsg(myName, text);
+          wio.ws.emit("chat", { id: myId, name: myName, text });
+        }
+        closeChat();
+        if (!isMobile) renderer.domElement.requestPointerLock();
+      }
+      chatInput.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          mobileSendChat();
+        }
+        if (e.key === "Escape") {
+          closeChat();
+          if (!isMobile) renderer.domElement.requestPointerLock();
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && chatOpen) closeChat();
+      });
+      document.getElementById("chat-send-btn").addEventListener("click", () => {
+        mobileSendChat();
+      });
 
-    /* ================================================================
+      function addChatMsg(name, text, system) {
+        const el = document.createElement("div");
+        el.className = "chat-msg" + (system ? " system" : "");
+        if (system) {
+          el.textContent = text;
+        } else {
+          const n = document.createElement("span");
+          n.className = "chat-name";
+          n.textContent = name + ":";
+          el.appendChild(n);
+          el.appendChild(document.createTextNode(" " + text));
+        }
+        chatMessages.appendChild(el);
+        while (chatMessages.children.length > 30)
+          chatMessages.removeChild(chatMessages.firstChild);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      /* ================================================================
        RAYCASTING (DDA)
     ================================================================ */
-    function getTargetBlock() {
-      const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
-      const ox = camera.position.x, oy = camera.position.y, oz = camera.position.z;
-      let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
-      const sx = dir.x >= 0 ? 1 : -1, sy = dir.y >= 0 ? 1 : -1, sz = dir.z >= 0 ? 1 : -1;
-      const tdx = Math.abs(1 / dir.x), tdy = Math.abs(1 / dir.y), tdz = Math.abs(1 / dir.z);
-      let tmx = dir.x >= 0 ? (x + 1 - ox) / dir.x : (ox - x) / -dir.x;
-      let tmy = dir.y >= 0 ? (y + 1 - oy) / dir.y : (oy - y) / -dir.y;
-      let tmz = dir.z >= 0 ? (z + 1 - oz) / dir.z : (oz - z) / -dir.z;
-      let face = [0, 0, 0];
-      for (let i = 0; i < REACH * 2; i++) {
-        const b = getBlock(x, y, z);
-        if (b !== 0 && b !== 6) return { breakPos: { x, y, z }, placePos: { x: x + face[0], y: y + face[1], z: z + face[2] } };
-        if (tmx < tmy) {
-          if (tmx < tmz) { x += sx; tmx += tdx; face = [-sx, 0, 0]; }
-          else { z += sz; tmz += tdz; face = [0, 0, -sz]; }
-        } else {
-          if (tmy < tmz) { y += sy; tmy += tdy; face = [0, -sy, 0]; }
-          else { z += sz; tmz += tdz; face = [0, 0, -sz]; }
+      function getTargetBlock() {
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        const ox = camera.position.x,
+          oy = camera.position.y,
+          oz = camera.position.z;
+        let x = Math.floor(ox),
+          y = Math.floor(oy),
+          z = Math.floor(oz);
+        const sx = dir.x >= 0 ? 1 : -1,
+          sy = dir.y >= 0 ? 1 : -1,
+          sz = dir.z >= 0 ? 1 : -1;
+        const tdx = Math.abs(1 / dir.x),
+          tdy = Math.abs(1 / dir.y),
+          tdz = Math.abs(1 / dir.z);
+        let tmx = dir.x >= 0 ? (x + 1 - ox) / dir.x : (ox - x) / -dir.x;
+        let tmy = dir.y >= 0 ? (y + 1 - oy) / dir.y : (oy - y) / -dir.y;
+        let tmz = dir.z >= 0 ? (z + 1 - oz) / dir.z : (oz - z) / -dir.z;
+        let face = [0, 0, 0];
+        for (let i = 0; i < REACH * 2; i++) {
+          const b = getBlock(x, y, z);
+          if (b !== 0 && b !== 6)
+            return {
+              breakPos: { x, y, z },
+              placePos: { x: x + face[0], y: y + face[1], z: z + face[2] },
+            };
+          if (tmx < tmy) {
+            if (tmx < tmz) {
+              x += sx;
+              tmx += tdx;
+              face = [-sx, 0, 0];
+            } else {
+              z += sz;
+              tmz += tdz;
+              face = [0, 0, -sz];
+            }
+          } else {
+            if (tmy < tmz) {
+              y += sy;
+              tmy += tdy;
+              face = [0, -sy, 0];
+            } else {
+              z += sz;
+              tmz += tdz;
+              face = [0, 0, -sz];
+            }
+          }
+          const dx = x - ox + 0.5,
+            dy = y - oy + 0.5,
+            dz = z - oz + 0.5;
+          if (dx * dx + dy * dy + dz * dz > REACH * REACH) break;
         }
-        const dx = x - ox + .5, dy = y - oy + .5, dz = z - oz + .5;
-        if (dx * dx + dy * dy + dz * dz > REACH * REACH) break;
+        return null;
       }
-      return null;
-    }
 
-    const hlGeo = new THREE.BoxGeometry(1.005, 1.005, 1.005);
-    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: .4 });
-    const hlMesh = new THREE.Mesh(hlGeo, hlMat);
-    hlMesh.visible = false; scene.add(hlMesh);
+      const hlGeo = new THREE.BoxGeometry(1.005, 1.005, 1.005);
+      const hlMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.4,
+      });
+      const hlMesh = new THREE.Mesh(hlGeo, hlMat);
+      hlMesh.visible = false;
+      scene.add(hlMesh);
 
-    /* ================================================================
+      /* ================================================================
        BLOCK INTERACTION
     ================================================================ */
-    let punchAnim = 0; // for fist swing animation
+      let punchAnim = 0; // for fist swing animation
 
-    renderer.domElement.addEventListener('mousedown', e => {
-      if (isMobile) return;
-      if (!locked || isDead) return;
-      const currentType = BLOCK_TYPES[selectedSlot];
+      renderer.domElement.addEventListener("mousedown", (e) => {
+        if (isMobile) return;
+        if (!locked || isDead) return;
+        const currentType = BLOCK_TYPES[selectedSlot];
 
-      if (currentType.isFist) {
-        punchAnim = 1;
+        if (currentType.isFist) {
+          punchAnim = 1;
+          if (e.button === 0) {
+            // Try to punch a player first
+            const hitPeer = tryPunchPlayer();
+            if (!hitPeer) {
+              // Otherwise break block
+              const target = getTargetBlock();
+              if (target) {
+                const { x, y, z } = target.breakPos;
+                if (getBlock(x, y, z) !== 8) {
+                  setBlock(x, y, z, 0);
+                  wio.ws.emit("block-change", { x, y, z, t: 0 });
+                }
+              }
+            }
+          }
+          return;
+        }
+
+        const target = getTargetBlock();
+        if (!target) return;
         if (e.button === 0) {
-          // Try to punch a player first
-          const hitPeer = tryPunchPlayer();
-          if (!hitPeer) {
-            // Otherwise break block
+          const { x, y, z } = target.breakPos;
+          if (getBlock(x, y, z) === 8) return;
+          setBlock(x, y, z, 0);
+          wio.ws.emit("block-change", { x, y, z, t: 0 });
+        } else if (e.button === 2) {
+          const { x, y, z } = target.placePos;
+          if (wouldOverlapPlayer(x, y, z)) return;
+          setBlock(x, y, z, currentType.id);
+          wio.ws.emit("block-change", { x, y, z, t: currentType.id });
+        }
+      });
+      renderer.domElement.addEventListener("contextmenu", (e) =>
+        e.preventDefault(),
+      );
+
+      function wouldOverlapPlayer(bx, by, bz) {
+        const px = playerPos.x,
+          py = playerPos.y,
+          pz = playerPos.z;
+        const curH = isCrouching ? PLAYER_H_CROUCH : PLAYER_H;
+        return (
+          bx < px + PLAYER_HALF &&
+          bx + 1 > px - PLAYER_HALF &&
+          bz < pz + PLAYER_HALF &&
+          bz + 1 > pz - PLAYER_HALF &&
+          by < py + 0.1 &&
+          by + 1 > py - curH
+        );
+      }
+
+      /* ================================================================
+       COLLISION
+    ================================================================ */
+      function collidesAt(px, py, pz, h) {
+        const hh = h || PLAYER_H;
+        const minX = px - PLAYER_HALF,
+          maxX = px + PLAYER_HALF;
+        const minY = py - hh,
+          maxY = py + 0.1;
+        const minZ = pz - PLAYER_HALF,
+          maxZ = pz + PLAYER_HALF;
+        for (let bx = Math.floor(minX); bx <= Math.floor(maxX); bx++)
+          for (let by = Math.floor(minY); by <= Math.floor(maxY); by++)
+            for (let bz = Math.floor(minZ); bz <= Math.floor(maxZ); bz++) {
+              const b = getBlock(bx, by, bz);
+              if (b !== 0 && b !== 6) return true;
+            }
+        return false;
+      }
+
+      function moveAxis(pos, axis, delta, h) {
+        const newPos = { x: pos.x, y: pos.y, z: pos.z };
+        newPos[axis] += delta;
+        if (!collidesAt(newPos.x, newPos.y, newPos.z, h)) {
+          pos[axis] += delta;
+          return false;
+        }
+        return true;
+      }
+
+      /* ================================================================
+       CROUCH EDGE DETECTION – prevent walking off edges while crouching
+    ================================================================ */
+      function wouldFallOff(pos, axis, delta, curH) {
+        const testPos = { x: pos.x, y: pos.y, z: pos.z };
+        testPos[axis] += delta;
+        // Check if there's ground under the player at the new position
+        const feetY = testPos.y - curH - 0.1;
+        // Check several points around the player's base
+        for (const dx of [-PLAYER_HALF, PLAYER_HALF]) {
+          for (const dz of [-PLAYER_HALF, PLAYER_HALF]) {
+            const cx = testPos.x + dx,
+              cz = testPos.z + dz;
+            if (
+              getBlock(Math.floor(cx), Math.floor(feetY), Math.floor(cz)) !== 0
+            )
+              return false; // at least some ground
+          }
+        }
+        return true; // no ground at any corner → would fall off
+      }
+
+      /* ================================================================
+       GAME LOOP
+    ================================================================ */
+      let localPlayerModel = null; // created after createCharacterModel is defined
+      const clock = new THREE.Clock();
+
+      function update() {
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (!isDead) {
+          const curH = isCrouching ? PLAYER_H_CROUCH : PLAYER_H;
+          let len = 0;
+
+          // Only accept movement input when pointer is locked (not in chat)
+          if (locked && !chatOpen) {
+            // Movement direction
+            const forward = new THREE.Vector3(
+              -Math.sin(yaw),
+              0,
+              -Math.cos(yaw),
+            );
+            const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+            let mx = 0,
+              mz = 0;
+            if (keys["KeyW"]) {
+              mx += forward.x;
+              mz += forward.z;
+            }
+            if (keys["KeyS"]) {
+              mx -= forward.x;
+              mz -= forward.z;
+            }
+            if (keys["KeyA"]) {
+              mx -= right.x;
+              mz -= right.z;
+            }
+            if (keys["KeyD"]) {
+              mx += right.x;
+              mz += right.z;
+            }
+            if (isMobile) {
+              const dead = 0.15;
+              if (Math.abs(mobileJoyY) > dead) {
+                mx -= forward.x * mobileJoyY;
+                mz -= forward.z * mobileJoyY;
+              }
+              if (Math.abs(mobileJoyX) > dead) {
+                mx += right.x * mobileJoyX;
+                mz += right.z * mobileJoyX;
+              }
+            }
+            len = Math.sqrt(mx * mx + mz * mz);
+            if (len > 0) {
+              mx /= len;
+              mz /= len;
+            }
+
+            // Can't sprint while crouching or going backward
+            if (isCrouching || !keys["KeyW"]) isSprinting = false;
+
+            let speedMult = 1;
+            if (isSprinting) speedMult = SPRINT_MULT;
+            else if (isCrouching) speedMult = CROUCH_MULT;
+            const spd = MOVE_SPEED * speedMult * dt;
+
+            // Horizontal movement
+            const dxMove = mx * spd,
+              dzMove = mz * spd;
+
+            if (isCrouching && onGround) {
+              if (!wouldFallOff(playerPos, "x", dxMove, curH))
+                moveAxis(playerPos, "x", dxMove, curH);
+              if (!wouldFallOff(playerPos, "z", dzMove, curH))
+                moveAxis(playerPos, "z", dzMove, curH);
+            } else {
+              moveAxis(playerPos, "x", dxMove, curH);
+              moveAxis(playerPos, "z", dzMove, curH);
+            }
+
+            // Jump
+            if ((keys["Space"] || mobileJump) && onGround) {
+              velY = JUMP_VEL;
+              onGround = false;
+            }
+          }
+
+          // Gravity always runs (even during chat)
+          velY -= GRAVITY * dt;
+          const newY = playerPos.y + velY * dt;
+
+          // Track fall distance
+          if (onGround && fallStartY === null) fallStartY = playerPos.y;
+          if (!onGround && fallStartY === null) fallStartY = playerPos.y;
+
+          if (!collidesAt(playerPos.x, newY, playerPos.z, curH)) {
+            playerPos.y = newY;
+            onGround = false;
+          } else {
+            if (velY <= 0) {
+              const feetY = newY - curH;
+              playerPos.y = Math.floor(feetY) + 1 + curH;
+
+              // Fall damage
+              if (fallStartY !== null) {
+                const fallen = fallStartY - playerPos.y;
+                if (fallen > FALL_DMG_THRESHOLD) {
+                  const dmg = Math.floor(fallen - FALL_DMG_THRESHOLD);
+                  if (dmg > 0) takeDamage(dmg);
+                }
+              }
+              fallStartY = playerPos.y;
+              onGround = true;
+            }
+            velY = 0;
+          }
+
+          // If in air, update fallStartY to max height
+          if (!onGround && playerPos.y > fallStartY) fallStartY = playerPos.y;
+
+          // Void
+          if (playerPos.y < -30) {
+            takeDamage(MAX_HEALTH); // instant death
+          }
+
+          // Camera always follows player (even during chat)
+          const eyeOffset = isCrouching ? -0.3 : 0;
+          camera.position.set(
+            playerPos.x,
+            playerPos.y + eyeOffset,
+            playerPos.z,
+          );
+          camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, "YXZ"));
+
+          if (locked && !chatOpen) {
+            // Sprint FOV
+            const targetFov = isSprinting ? baseFov + 10 : baseFov;
+            camera.fov += (targetFov - camera.fov) * 0.1;
+            camera.updateProjectionMatrix();
+
+            // Highlight
             const target = getTargetBlock();
             if (target) {
               const { x, y, z } = target.breakPos;
-              if (getBlock(x, y, z) !== 8) {
-                setBlock(x, y, z, 0);
-                wio.ws.emit('block-change', { x, y, z, t: 0 });
-              }
-            }
-          }
-        }
-        return;
-      }
-
-      const target = getTargetBlock();
-      if (!target) return;
-      if (e.button === 0) {
-        const { x, y, z } = target.breakPos;
-        if (getBlock(x, y, z) === 8) return;
-        setBlock(x, y, z, 0);
-        wio.ws.emit('block-change', { x, y, z, t: 0 });
-      } else if (e.button === 2) {
-        const { x, y, z } = target.placePos;
-        if (wouldOverlapPlayer(x, y, z)) return;
-        setBlock(x, y, z, currentType.id);
-        wio.ws.emit('block-change', { x, y, z, t: currentType.id });
-      }
-    });
-    renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-
-    function wouldOverlapPlayer(bx, by, bz) {
-      const px = playerPos.x, py = playerPos.y, pz = playerPos.z;
-      const curH = isCrouching ? PLAYER_H_CROUCH : PLAYER_H;
-      return bx < px + PLAYER_HALF && bx + 1 > px - PLAYER_HALF &&
-        bz < pz + PLAYER_HALF && bz + 1 > pz - PLAYER_HALF &&
-        by < py + 0.1 && by + 1 > py - curH;
-    }
-
-    /* ================================================================
-       COLLISION
-    ================================================================ */
-    function collidesAt(px, py, pz, h) {
-      const hh = h || PLAYER_H;
-      const minX = px - PLAYER_HALF, maxX = px + PLAYER_HALF;
-      const minY = py - hh, maxY = py + 0.1;
-      const minZ = pz - PLAYER_HALF, maxZ = pz + PLAYER_HALF;
-      for (let bx = Math.floor(minX); bx <= Math.floor(maxX); bx++)
-        for (let by = Math.floor(minY); by <= Math.floor(maxY); by++)
-          for (let bz = Math.floor(minZ); bz <= Math.floor(maxZ); bz++) {
-            const b = getBlock(bx, by, bz);
-            if (b !== 0 && b !== 6) return true;
-          }
-      return false;
-    }
-
-    function moveAxis(pos, axis, delta, h) {
-      const newPos = { x: pos.x, y: pos.y, z: pos.z };
-      newPos[axis] += delta;
-      if (!collidesAt(newPos.x, newPos.y, newPos.z, h)) { pos[axis] += delta; return false; }
-      return true;
-    }
-
-    /* ================================================================
-       CROUCH EDGE DETECTION – prevent walking off edges while crouching
-    ================================================================ */
-    function wouldFallOff(pos, axis, delta, curH) {
-      const testPos = { x: pos.x, y: pos.y, z: pos.z };
-      testPos[axis] += delta;
-      // Check if there's ground under the player at the new position
-      const feetY = testPos.y - curH - 0.1;
-      // Check several points around the player's base
-      for (const dx of [-PLAYER_HALF, PLAYER_HALF]) {
-        for (const dz of [-PLAYER_HALF, PLAYER_HALF]) {
-          const cx = testPos.x + dx, cz = testPos.z + dz;
-          if (getBlock(Math.floor(cx), Math.floor(feetY), Math.floor(cz)) !== 0) return false; // at least some ground
-        }
-      }
-      return true; // no ground at any corner → would fall off
-    }
-
-    /* ================================================================
-       GAME LOOP
-    ================================================================ */
-    let localPlayerModel = null; // created after createCharacterModel is defined
-    const clock = new THREE.Clock();
-
-    function update() {
-      const dt = Math.min(clock.getDelta(), 0.05);
-
-      if (!isDead) {
-        const curH = isCrouching ? PLAYER_H_CROUCH : PLAYER_H;
-        let len = 0;
-
-        // Only accept movement input when pointer is locked (not in chat)
-        if (locked && !chatOpen) {
-          // Movement direction
-          const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-          const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-          let mx = 0, mz = 0;
-          if (keys['KeyW']) { mx += forward.x; mz += forward.z; }
-          if (keys['KeyS']) { mx -= forward.x; mz -= forward.z; }
-          if (keys['KeyA']) { mx -= right.x; mz -= right.z; }
-          if (keys['KeyD']) { mx += right.x; mz += right.z; }
-          if (isMobile) {
-            const dead = 0.15;
-            if (Math.abs(mobileJoyY) > dead) { mx -= forward.x * mobileJoyY; mz -= forward.z * mobileJoyY; }
-            if (Math.abs(mobileJoyX) > dead) { mx += right.x * mobileJoyX; mz += right.z * mobileJoyX; }
-          }
-          len = Math.sqrt(mx * mx + mz * mz);
-          if (len > 0) { mx /= len; mz /= len; }
-
-          // Can't sprint while crouching or going backward
-          if (isCrouching || !keys['KeyW']) isSprinting = false;
-
-          let speedMult = 1;
-          if (isSprinting) speedMult = SPRINT_MULT;
-          else if (isCrouching) speedMult = CROUCH_MULT;
-          const spd = MOVE_SPEED * speedMult * dt;
-
-          // Horizontal movement
-          const dxMove = mx * spd, dzMove = mz * spd;
-
-          if (isCrouching && onGround) {
-            if (!wouldFallOff(playerPos, 'x', dxMove, curH)) moveAxis(playerPos, 'x', dxMove, curH);
-            if (!wouldFallOff(playerPos, 'z', dzMove, curH)) moveAxis(playerPos, 'z', dzMove, curH);
-          } else {
-            moveAxis(playerPos, 'x', dxMove, curH);
-            moveAxis(playerPos, 'z', dzMove, curH);
+              hlMesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+              hlMesh.visible = true;
+            } else hlMesh.visible = false;
           }
 
-          // Jump
-          if ((keys['Space'] || mobileJump) && onGround) { velY = JUMP_VEL; onGround = false; }
+          // HUD
+          const stateLabel = isSprinting
+            ? "  [SPRINT]"
+            : isCrouching
+              ? "  [CROUCH]"
+              : "";
+          document.getElementById("coords").textContent =
+            `X: ${Math.floor(playerPos.x)}  Y: ${Math.floor(playerPos.y)}  Z: ${Math.floor(playerPos.z)}${stateLabel}`;
+
+          // Hand bob
+          handBob += dt * (isSprinting ? 9 : len > 0 ? 6 : 1.5);
         }
 
-        // Gravity always runs (even during chat)
-        velY -= GRAVITY * dt;
-        const newY = playerPos.y + velY * dt;
+        // Punch animation decay
+        if (punchAnim > 0) punchAnim = Math.max(0, punchAnim - dt * 6);
 
-        // Track fall distance
-        if (onGround && fallStartY === null) fallStartY = playerPos.y;
-        if (!onGround && fallStartY === null) fallStartY = playerPos.y;
-
-        if (!collidesAt(playerPos.x, newY, playerPos.z, curH)) {
-          playerPos.y = newY;
-          onGround = false;
-        } else {
-          if (velY <= 0) {
-            const feetY = newY - curH;
-            playerPos.y = Math.floor(feetY) + 1 + curH;
-
-            // Fall damage
-            if (fallStartY !== null) {
-              const fallen = fallStartY - playerPos.y;
-              if (fallen > FALL_DMG_THRESHOLD) {
-                const dmg = Math.floor(fallen - FALL_DMG_THRESHOLD);
-                if (dmg > 0) takeDamage(dmg);
-              }
-            }
-            fallStartY = playerPos.y;
-            onGround = true;
-          }
-          velY = 0;
+        // Sync local player body model for self-shadow
+        if (localPlayerModel) {
+          const curH = isCrouching ? PLAYER_H_CROUCH : PLAYER_H;
+          localPlayerModel.position.set(
+            playerPos.x,
+            playerPos.y - curH,
+            playerPos.z,
+          );
+          localPlayerModel.rotation.y = yaw + Math.PI;
+          localPlayerModel.scale.y = isCrouching ? 0.8 : 1.0;
         }
 
-        // If in air, update fallStartY to max height
-        if (!onGround && playerPos.y > fallStartY) fallStartY = playerPos.y;
+        // Update render distance chunks
+        updateLoadedChunks();
 
-        // Void
-        if (playerPos.y < -30) {
-          takeDamage(MAX_HEALTH); // instant death
-        }
+        // Track sun shadow to player
+        sun.position.set(playerPos.x + 40, playerPos.y + 80, playerPos.z + 30);
+        sun.target.position.copy(playerPos);
 
-        // Camera always follows player (even during chat)
-        const eyeOffset = isCrouching ? -0.3 : 0;
-        camera.position.set(playerPos.x, playerPos.y + eyeOffset, playerPos.z);
-        camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
-
-        if (locked && !chatOpen) {
-          // Sprint FOV
-          const targetFov = isSprinting ? baseFov + 10 : baseFov;
-          camera.fov += (targetFov - camera.fov) * 0.1;
-          camera.updateProjectionMatrix();
-
-          // Highlight
-          const target = getTargetBlock();
-          if (target) {
-            const { x, y, z } = target.breakPos;
-            hlMesh.position.set(x + .5, y + .5, z + .5); hlMesh.visible = true;
-          } else hlMesh.visible = false;
-        }
-
-        // HUD
-        const stateLabel = isSprinting ? '  [SPRINT]' : isCrouching ? '  [CROUCH]' : '';
-        document.getElementById('coords').textContent =
-          `X: ${Math.floor(playerPos.x)}  Y: ${Math.floor(playerPos.y)}  Z: ${Math.floor(playerPos.z)}${stateLabel}`;
-
-        // Hand bob
-        handBob += dt * (isSprinting ? 9 : len > 0 ? 6 : 1.5);
+        // Render with post-processing
+        composer.render();
+        renderHand();
+        requestAnimationFrame(update);
       }
 
-      // Punch animation decay
-      if (punchAnim > 0) punchAnim = Math.max(0, punchAnim - dt * 6);
-
-      // Sync local player body model for self-shadow
-      if (localPlayerModel) {
-        const curH = isCrouching ? PLAYER_H_CROUCH : PLAYER_H;
-        localPlayerModel.position.set(playerPos.x, playerPos.y - curH, playerPos.z);
-        localPlayerModel.rotation.y = yaw + Math.PI;
-        localPlayerModel.scale.y = isCrouching ? 0.8 : 1.0;
-      }
-
-      // Update render distance chunks
-      updateLoadedChunks();
-
-      // Track sun shadow to player
-      sun.position.set(playerPos.x + 40, playerPos.y + 80, playerPos.z + 30);
-      sun.target.position.copy(playerPos);
-
-      // Render with post-processing
-      composer.render();
-      renderHand();
-      requestAnimationFrame(update);
-    }
-
-    /* ================================================================
+      /* ================================================================
        PLAYER SKIN MATERIAL (shared by all models + HUD arm)
     ================================================================ */
-    const playerSkinMat = new THREE.MeshLambertMaterial({
-      map: buildSteveTexture()
-    });
+      const playerSkinMat = new THREE.MeshLambertMaterial({
+        map: buildSteveTexture(),
+      });
 
-    /* ================================================================
+      /* ================================================================
        HELD ITEM (HAND/BLOCK) – HUD overlay
     ================================================================ */
-    const hudScene = new THREE.Scene();
-    const hudCamera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.01, 10);
-    hudCamera.position.set(0, 0, 0);
-    hudScene.add(new THREE.AmbientLight(0xffffff, 0.3));
-    const hudSun = new THREE.DirectionalLight(0xffffff, 1.3);
-    hudSun.position.set(2, 3, 1);
-    hudSun.castShadow = true;
-    hudSun.shadow.mapSize.width = 512; hudSun.shadow.mapSize.height = 512;
-    hudSun.shadow.camera.near = 0.01; hudSun.shadow.camera.far = 6;
-    hudSun.shadow.camera.left = -2; hudSun.shadow.camera.right = 2;
-    hudSun.shadow.camera.top = 2; hudSun.shadow.camera.bottom = -2;
-    hudScene.add(hudSun);
+      const hudScene = new THREE.Scene();
+      const hudCamera = new THREE.PerspectiveCamera(
+        50,
+        innerWidth / innerHeight,
+        0.01,
+        10,
+      );
+      hudCamera.position.set(0, 0, 0);
+      hudScene.add(new THREE.AmbientLight(0xffffff, 0.3));
+      const hudSun = new THREE.DirectionalLight(0xffffff, 1.3);
+      hudSun.position.set(2, 3, 1);
+      hudSun.castShadow = true;
+      hudSun.shadow.mapSize.width = 512;
+      hudSun.shadow.mapSize.height = 512;
+      hudSun.shadow.camera.near = 0.01;
+      hudSun.shadow.camera.far = 6;
+      hudSun.shadow.camera.left = -2;
+      hudSun.shadow.camera.right = 2;
+      hudSun.shadow.camera.top = 2;
+      hudSun.shadow.camera.bottom = -2;
+      hudScene.add(hudSun);
 
-    // Build UVs for held block from the atlas (6 faces, each mapped to the correct atlas slot)
-    function applyHandBlockUVs(geo, blockId) {
-      const uvAttr = geo.attributes.uv;
-      const arr = uvAttr.array;
-      // BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z → right, left, top, bottom, front, back
-      const faceTypes = [2, 2, 0, 1, 2, 2]; // side, side, top, bottom, side, side
-      for (let fi = 0; fi < 6; fi++) {
-        const slot = getTexSlot(blockId, faceTypes[fi]);
-        const u0 = slot / ATLAS_COLS, u1 = (slot + 1) / ATLAS_COLS;
-        const base = fi * 8;
-        arr[base + 0] = u0; arr[base + 1] = 1;
-        arr[base + 2] = u1; arr[base + 3] = 1;
-        arr[base + 4] = u0; arr[base + 5] = 0;
-        arr[base + 6] = u1; arr[base + 7] = 0;
-      }
-      uvAttr.needsUpdate = true;
-    }
-
-    // Block mesh for holding — uses atlas texture
-    const handBlockGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
-    applyHandBlockUVs(handBlockGeo, 1); // default grass
-    const handBlockMat = new THREE.MeshLambertMaterial({ map: atlasTexture });
-    const handBlockMesh = new THREE.Mesh(handBlockGeo, handBlockMat);
-    handBlockMesh.position.set(0.44, -0.24, -0.7);
-    handBlockMesh.rotation.set(0.3, -0.5, 0.15);
-    handBlockMesh.castShadow = true; handBlockMesh.receiveShadow = true;
-    hudScene.add(handBlockMesh);
-
-    // Fist mesh — proportionally correct Minecraft-style arm (4px wide out of 64px skin = ~10% screen)
-    const fistGroup = new THREE.Group();
-    const armGeo = new THREE.BoxGeometry(0.10, 0.38, 0.10);
-    skinUV(armGeo, [
-      [40, 20, 4, 12], [48, 20, 4, 12],  // +X=outer, -X=inner (corrected for first-person view)
-      [44, 16, 4, 4],  [48, 16, 4, 4],
-      [44, 20, 4, 12], [52, 20, 4, 12],
-    ]);
-    const armMesh = new THREE.Mesh(armGeo, playerSkinMat);
-    armMesh.castShadow = true; armMesh.receiveShadow = true;
-    fistGroup.add(armMesh);
-    fistGroup.position.set(0.46, -0.35, -0.65);
-    fistGroup.rotation.set(Math.PI - 0.1, -0.3, 0.05);
-    hudScene.add(fistGroup);
-
-    let handBob = 0;
-
-    function renderHand() {
-      const isFist = BLOCK_TYPES[selectedSlot]?.isFist;
-
-      handBlockMesh.visible = !isFist;
-      fistGroup.visible = !!isFist;
-
-      if (isFist) {
-        const swing = punchAnim * 1.2;
-        fistGroup.position.y = -0.35 + Math.sin(handBob) * 0.012;
-        fistGroup.rotation.x = (Math.PI - 0.1) - swing * 0.3;
-        fistGroup.rotation.z = 0.05 + Math.sin(handBob * 0.7) * 0.02;
-      } else {
-        const blockId = BLOCK_TYPES[selectedSlot].id;
-        if (handBlockMesh.userData.lastBlockId !== blockId) {
-          handBlockMesh.userData.lastBlockId = blockId;
-          applyHandBlockUVs(handBlockMesh.geometry, blockId);
+      // Build UVs for held block from the atlas (6 faces, each mapped to the correct atlas slot)
+      function applyHandBlockUVs(geo, blockId) {
+        const uvAttr = geo.attributes.uv;
+        const arr = uvAttr.array;
+        // BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z → right, left, top, bottom, front, back
+        const faceTypes = [2, 2, 0, 1, 2, 2]; // side, side, top, bottom, side, side
+        for (let fi = 0; fi < 6; fi++) {
+          const slot = getTexSlot(blockId, faceTypes[fi]);
+          const u0 = slot / ATLAS_COLS,
+            u1 = (slot + 1) / ATLAS_COLS;
+          const base = fi * 8;
+          arr[base + 0] = u0;
+          arr[base + 1] = 1;
+          arr[base + 2] = u1;
+          arr[base + 3] = 1;
+          arr[base + 4] = u0;
+          arr[base + 5] = 0;
+          arr[base + 6] = u1;
+          arr[base + 7] = 0;
         }
-        handBlockMesh.position.y = -0.24 + Math.sin(handBob) * 0.012;
-        handBlockMesh.rotation.z = 0.15 + Math.sin(handBob * 0.7) * 0.02;
+        uvAttr.needsUpdate = true;
       }
 
-      renderer.autoClear = false;
-      renderer.clearDepth();
-      renderer.render(hudScene, hudCamera);
-      renderer.autoClear = true;
-    }
+      // Block mesh for holding — uses atlas texture
+      const handBlockGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
+      applyHandBlockUVs(handBlockGeo, 1); // default grass
+      const handBlockMat = new THREE.MeshLambertMaterial({ map: atlasTexture });
+      const handBlockMesh = new THREE.Mesh(handBlockGeo, handBlockMat);
+      handBlockMesh.position.set(0.44, -0.24, -0.7);
+      handBlockMesh.rotation.set(0.3, -0.5, 0.15);
+      handBlockMesh.castShadow = true;
+      handBlockMesh.receiveShadow = true;
+      hudScene.add(handBlockMesh);
 
-    /* ================================================================
+      // Fist mesh — proportionally correct Minecraft-style arm (4px wide out of 64px skin = ~10% screen)
+      const fistGroup = new THREE.Group();
+      const armGeo = new THREE.BoxGeometry(0.1, 0.38, 0.1);
+      skinUV(armGeo, [
+        [40, 20, 4, 12],
+        [48, 20, 4, 12], // +X=outer, -X=inner (corrected for first-person view)
+        [44, 16, 4, 4],
+        [48, 16, 4, 4],
+        [44, 20, 4, 12],
+        [52, 20, 4, 12],
+      ]);
+      const armMesh = new THREE.Mesh(armGeo, playerSkinMat);
+      armMesh.castShadow = true;
+      armMesh.receiveShadow = true;
+      fistGroup.add(armMesh);
+      fistGroup.position.set(0.46, -0.35, -0.65);
+      fistGroup.rotation.set(Math.PI - 0.1, -0.3, 0.05);
+      hudScene.add(fistGroup);
+
+      let handBob = 0;
+
+      function renderHand() {
+        const isFist = BLOCK_TYPES[selectedSlot]?.isFist;
+
+        handBlockMesh.visible = !isFist;
+        fistGroup.visible = !!isFist;
+
+        if (isFist) {
+          const swing = punchAnim * 1.2;
+          fistGroup.position.y = -0.35 + Math.sin(handBob) * 0.012;
+          fistGroup.rotation.x = Math.PI - 0.1 - swing * 0.3;
+          fistGroup.rotation.z = 0.05 + Math.sin(handBob * 0.7) * 0.02;
+        } else {
+          const blockId = BLOCK_TYPES[selectedSlot].id;
+          if (handBlockMesh.userData.lastBlockId !== blockId) {
+            handBlockMesh.userData.lastBlockId = blockId;
+            applyHandBlockUVs(handBlockMesh.geometry, blockId);
+          }
+          handBlockMesh.position.y = -0.24 + Math.sin(handBob) * 0.012;
+          handBlockMesh.rotation.z = 0.15 + Math.sin(handBob * 0.7) * 0.02;
+        }
+
+        renderer.autoClear = false;
+        renderer.clearDepth();
+        renderer.render(hudScene, hudCamera);
+        renderer.autoClear = true;
+      }
+
+      /* ================================================================
        HOTBAR UI
     ================================================================ */
-    const hotbarEl = document.getElementById('hotbar');
-    function buildHotbar() {
-      hotbarEl.innerHTML = '';
-      // Show Fist + 7 block types (no bedrock)
-      const displayTypes = BLOCK_TYPES.filter(b => b.id !== 8);
-      displayTypes.forEach((bt, i) => {
-        const slot = document.createElement('div');
-        slot.className = 'hotbar-slot' + (i === selectedSlot ? ' active' : '');
-        const p = document.createElement('div');
-        p.className = 'bp';
-        if (bt.isFist) {
-          p.style.background = '#d4a574';
-          p.textContent = '✊';
-          p.style.fontSize = '18px'; p.style.lineHeight = '28px'; p.style.textAlign = 'center';
-        } else {
-          p.style.background = '#' + bt.color.toString(16).padStart(6, '0');
-          if (bt.id === 6) p.style.opacity = '0.6';
-        }
-        slot.appendChild(p);
-        const h = document.createElement('div');
-        h.className = 'kh'; h.textContent = i + 1;
-        slot.appendChild(h);
-        slot.addEventListener('click', () => { selectedSlot = i; buildHotbar(); });
-        hotbarEl.appendChild(slot);
+      const hotbarEl = document.getElementById("hotbar");
+      function buildHotbar() {
+        hotbarEl.innerHTML = "";
+        // Show Fist + 7 block types (no bedrock)
+        const displayTypes = BLOCK_TYPES.filter((b) => b.id !== 8);
+        displayTypes.forEach((bt, i) => {
+          const slot = document.createElement("div");
+          slot.className =
+            "hotbar-slot" + (i === selectedSlot ? " active" : "");
+          const p = document.createElement("div");
+          p.className = "bp";
+          if (bt.isFist) {
+            p.style.background = "#d4a574";
+            p.textContent = "✊";
+            p.style.fontSize = "18px";
+            p.style.lineHeight = "28px";
+            p.style.textAlign = "center";
+          } else {
+            p.style.background = "#" + bt.color.toString(16).padStart(6, "0");
+            if (bt.id === 6) p.style.opacity = "0.6";
+          }
+          slot.appendChild(p);
+          const h = document.createElement("div");
+          h.className = "kh";
+          h.textContent = i + 1;
+          slot.appendChild(h);
+          slot.addEventListener("click", () => {
+            selectedSlot = i;
+            buildHotbar();
+          });
+          hotbarEl.appendChild(slot);
+        });
+        const cur = displayTypes[selectedSlot];
+        document.getElementById("block-name").textContent = cur?.name || "";
+      }
+      buildHotbar();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        hudCamera.aspect = innerWidth / innerHeight;
+        hudCamera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        composer.setSize(innerWidth, innerHeight);
+        bloomPass.resolution.set(innerWidth, innerHeight);
       });
-      const cur = displayTypes[selectedSlot];
-      document.getElementById('block-name').textContent = cur?.name || '';
-    }
-    buildHotbar();
 
-    window.addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-      hudCamera.aspect = innerWidth / innerHeight; hudCamera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-      composer.setSize(innerWidth, innerHeight);
-      bloomPass.resolution.set(innerWidth, innerHeight);
-    });
-
-    /* ================================================================
+      /* ================================================================
        MULTIPLAYER
     ================================================================ */
-    const myId = 'p-' + Math.random().toString(36).slice(2, 8);
-    const myColor = Math.floor(Math.random() * 0xffffff);
-    const peers = {};
-    let playerCount = 1;
-    const connDot = document.getElementById('connDot');
-    const connText = document.getElementById('connText');
+      const myId = "p-" + Math.random().toString(36).slice(2, 8);
+      const myColor = Math.floor(Math.random() * 0xffffff);
+      const peers = {};
+      let playerCount = 1;
+      const connDot = document.getElementById("connDot");
+      const connText = document.getElementById("connText");
 
-    /* ── Minecraft-style player model ── */
-    const IFRAME_MS = 500; // invincibility frames duration
+      /* ── Minecraft-style player model ── */
+      const IFRAME_MS = 500; // invincibility frames duration
 
-    /* Draws the classic Steve skin onto a 64×64 canvas with accurate colours.
+      /* Draws the classic Steve skin onto a 64×64 canvas with accurate colours.
        No network request — works without any CORS issues. */
-    function buildSteveTexture() {
-      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-      const ctx = c.getContext('2d');
-      const f  = (x,y,w,h,col) => { ctx.fillStyle = col; ctx.fillRect(x,y,w,h); };
-      const px = (x,y,col)     => f(x,y,1,1,col);
+      function buildSteveTexture() {
+        const c = document.createElement("canvas");
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext("2d");
+        const f = (x, y, w, h, col) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(x, y, w, h);
+        };
+        const px = (x, y, col) => f(x, y, 1, 1, col);
 
-      // ── Palette (canonical Steve colours) ──────────────────────────
-      const SK = '#c8a07e'; // skin
-      const SD = '#b08060'; // skin shadow / nose
-      const HR = '#5c3d1a'; // hair
-      const HD = '#3d2510'; // hair dark
-      const EW = '#f9f9f9'; // eye white
-      const EP = '#1a0a00'; // eye pupil
-      const BD = '#7a4c24'; // beard stubble
-      const SH = '#1071b5'; // shirt blue
-      const SS = '#0c5a8f'; // shirt shadow
-      const PA = '#1c2780'; // pants blue
-      const PS = '#141c60'; // pants shadow
-      const BO = '#201008'; // boots dark
+        // ── Palette (canonical Steve colours) ──────────────────────────
+        const SK = "#c8a07e"; // skin
+        const SD = "#b08060"; // skin shadow / nose
+        const HR = "#5c3d1a"; // hair
+        const HD = "#3d2510"; // hair dark
+        const EW = "#f9f9f9"; // eye white
+        const EP = "#1a0a00"; // eye pupil
+        const BD = "#7a4c24"; // beard stubble
+        const SH = "#1071b5"; // shirt blue
+        const SS = "#0c5a8f"; // shirt shadow
+        const PA = "#1c2780"; // pants blue
+        const PS = "#141c60"; // pants shadow
+        const BO = "#201008"; // boots dark
 
-      // ── HEAD ───────────────────────────────────────────────────────
-      // top (8,0)
-      f(8,0,8,8,HR); px(10,1,HD); px(13,1,HD); px(11,2,HD); px(14,3,HD);
-      // bottom (16,0) – underside of head = skin
-      f(16,0,8,8,SK);
-      // right side (0,8)
-      f(0,8,8,8,SK); f(0,8,8,2,HR); px(0,10,HR); px(7,10,HR);
-      // face front (8,8) – the iconic Steve face
-      f(8,8,8,8,SK);
-      f(8,8,8,2,HR);                         // hair rows
-      px(8,10,HR); px(15,10,HR);             // hair on temples
-      f(9,11,2,2,EW); f(13,11,2,2,EW);      // eye whites
-      px(10,12,EP); px(13,12,EP);            // pupils (inner-bottom of each eye)
-      px(11,13,SD); px(12,13,SD);            // nose
-      px(9,13,BD); px(14,13,BD);             // cheek stubble
-      f(9,14,6,1,BD);                        // beard row 1
-      px(10,14,HD); px(13,14,HD);            // darker beard spots
-      f(9,15,6,1,BD); px(11,15,SK); px(12,15,SK); // beard row 2 with gap (mouth)
-      // left side (16,8)
-      f(16,8,8,8,SK); f(16,8,8,2,HR); px(16,10,HR); px(23,10,HR);
-      // back (24,8)
-      f(24,8,8,8,HR); f(26,10,4,4,HD);
+        // ── HEAD ───────────────────────────────────────────────────────
+        // top (8,0)
+        f(8, 0, 8, 8, HR);
+        px(10, 1, HD);
+        px(13, 1, HD);
+        px(11, 2, HD);
+        px(14, 3, HD);
+        // bottom (16,0) – underside of head = skin
+        f(16, 0, 8, 8, SK);
+        // right side (0,8)
+        f(0, 8, 8, 8, SK);
+        f(0, 8, 8, 2, HR);
+        px(0, 10, HR);
+        px(7, 10, HR);
+        // face front (8,8) – the iconic Steve face
+        f(8, 8, 8, 8, SK);
+        f(8, 8, 8, 2, HR); // hair rows
+        px(8, 10, HR);
+        px(15, 10, HR); // hair on temples
+        f(9, 11, 2, 2, EW);
+        f(13, 11, 2, 2, EW); // eye whites
+        px(10, 12, EP);
+        px(13, 12, EP); // pupils (inner-bottom of each eye)
+        px(11, 13, SD);
+        px(12, 13, SD); // nose
+        px(9, 13, BD);
+        px(14, 13, BD); // cheek stubble
+        f(9, 14, 6, 1, BD); // beard row 1
+        px(10, 14, HD);
+        px(13, 14, HD); // darker beard spots
+        f(9, 15, 6, 1, BD);
+        px(11, 15, SK);
+        px(12, 15, SK); // beard row 2 with gap (mouth)
+        // left side (16,8)
+        f(16, 8, 8, 8, SK);
+        f(16, 8, 8, 2, HR);
+        px(16, 10, HR);
+        px(23, 10, HR);
+        // back (24,8)
+        f(24, 8, 8, 8, HR);
+        f(26, 10, 4, 4, HD);
 
-      // ── BODY ───────────────────────────────────────────────────────
-      f(20,16,8,4,SS);  f(28,16,8,4,SS);    // top / bottom faces
-      f(16,20,4,12,SS);                      // right side
-      f(20,20,8,12,SH); px(23,20,SS); px(24,20,SS); // front + collar
-      f(28,20,4,12,SS);                      // left side
-      f(32,20,8,12,SH);                      // back
+        // ── BODY ───────────────────────────────────────────────────────
+        f(20, 16, 8, 4, SS);
+        f(28, 16, 8, 4, SS); // top / bottom faces
+        f(16, 20, 4, 12, SS); // right side
+        f(20, 20, 8, 12, SH);
+        px(23, 20, SS);
+        px(24, 20, SS); // front + collar
+        f(28, 20, 4, 12, SS); // left side
+        f(32, 20, 8, 12, SH); // back
 
-      // ── RIGHT ARM (x40-56, y16-32) ─────────────────────────────────
-      f(44,16,4,4,SS); f(48,16,4,4,SK);     // top / bottom (hand skin)
-      f(40,20,4,8,SS); f(40,28,4,4,SK);     // outer side: sleeve + hand skin
-      f(44,20,4,8,SH); f(44,28,4,4,SK);     // front: sleeve + hand
-      f(48,20,4,8,SS); f(48,28,4,4,SK);     // inner side + hand
-      f(52,20,4,8,SH); f(52,28,4,4,SK);     // back: sleeve + hand
+        // ── RIGHT ARM (x40-56, y16-32) ─────────────────────────────────
+        f(44, 16, 4, 4, SS);
+        f(48, 16, 4, 4, SK); // top / bottom (hand skin)
+        f(40, 20, 4, 8, SS);
+        f(40, 28, 4, 4, SK); // outer side: sleeve + hand skin
+        f(44, 20, 4, 8, SH);
+        f(44, 28, 4, 4, SK); // front: sleeve + hand
+        f(48, 20, 4, 8, SS);
+        f(48, 28, 4, 4, SK); // inner side + hand
+        f(52, 20, 4, 8, SH);
+        f(52, 28, 4, 4, SK); // back: sleeve + hand
 
-      // ── LEFT ARM (x32-48, y48-64) ──────────────────────────────────
-      f(36,48,4,4,SS); f(40,48,4,4,SK);
-      f(32,52,4,8,SS); f(32,60,4,4,SK);
-      f(36,52,4,8,SH); f(36,60,4,4,SK);
-      f(40,52,4,8,SS); f(40,60,4,4,SK);
-      f(44,52,4,8,SH); f(44,60,4,4,SK);
+        // ── LEFT ARM (x32-48, y48-64) ──────────────────────────────────
+        f(36, 48, 4, 4, SS);
+        f(40, 48, 4, 4, SK);
+        f(32, 52, 4, 8, SS);
+        f(32, 60, 4, 4, SK);
+        f(36, 52, 4, 8, SH);
+        f(36, 60, 4, 4, SK);
+        f(40, 52, 4, 8, SS);
+        f(40, 60, 4, 4, SK);
+        f(44, 52, 4, 8, SH);
+        f(44, 60, 4, 4, SK);
 
-      // ── RIGHT LEG (x0-16, y16-32) ──────────────────────────────────
-      f(4,16,4,4,PS);  f(8,16,4,4,BO);      // top / bottom
-      f(0,20,4,12,PS);                       // outer side
-      f(4,20,4,8,PA);  f(4,28,4,4,BO);      // front: pants + boot
-      f(8,20,4,8,PS);  f(8,28,4,4,BO);      // inner side + boot
-      f(12,20,4,8,PA); f(12,28,4,4,BO);     // back
+        // ── RIGHT LEG (x0-16, y16-32) ──────────────────────────────────
+        f(4, 16, 4, 4, PS);
+        f(8, 16, 4, 4, BO); // top / bottom
+        f(0, 20, 4, 12, PS); // outer side
+        f(4, 20, 4, 8, PA);
+        f(4, 28, 4, 4, BO); // front: pants + boot
+        f(8, 20, 4, 8, PS);
+        f(8, 28, 4, 4, BO); // inner side + boot
+        f(12, 20, 4, 8, PA);
+        f(12, 28, 4, 4, BO); // back
 
-      // ── LEFT LEG (x16-32, y48-64) ──────────────────────────────────
-      f(20,48,4,4,PS); f(24,48,4,4,BO);
-      f(16,52,4,12,PS);
-      f(20,52,4,8,PA); f(20,60,4,4,BO);
-      f(24,52,4,8,PS); f(24,60,4,4,BO);
-      f(28,52,4,8,PA); f(28,60,4,4,BO);
+        // ── LEFT LEG (x16-32, y48-64) ──────────────────────────────────
+        f(20, 48, 4, 4, PS);
+        f(24, 48, 4, 4, BO);
+        f(16, 52, 4, 12, PS);
+        f(20, 52, 4, 8, PA);
+        f(20, 60, 4, 4, BO);
+        f(24, 52, 4, 8, PS);
+        f(24, 60, 4, 4, BO);
+        f(28, 52, 4, 8, PA);
+        f(28, 60, 4, 4, BO);
 
-      const tex = new THREE.CanvasTexture(c);
-      tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    /* UV helper: given a face rect in 64×64 UV space, return [u0,v0, u1,v0, u1,v1, u0,v1] */
-    function skinUV(geo, faceUVs) {
-      // faceUVs: array of 6 faces, each [x,y,w,h] in pixel coords on 64×64 skin
-      // Three.js BoxGeometry face order: +X (right), -X (left), +Y (top), -Y (bottom), +Z (front), -Z (back)
-      const uvAttr = geo.attributes.uv;
-      const S = 64;
-      // BoxGeometry has 4 verts per face × 6 faces = 24 verts, each with 2 UV floats
-      // Vert order per face (from Three.js source): TL, TR, BL, BR (CCW triangles)
-      // But stored as 2 triangles: [TL,TR,BL] and [TR,BR,BL] → 6 index entries but 4 unique verts
-      // The UV buffer has 4 entries per face in BoxGeometry
-      const arr = uvAttr.array;
-      for (let fi = 0; fi < 6; fi++) {
-        const [px, py, pw, ph] = faceUVs[fi];
-        const u0 = px / S, u1 = (px + pw) / S;
-        const v0 = 1 - py / S, v1 = 1 - (py + ph) / S;
-        const base = fi * 8; // 4 verts × 2 floats
-        // TL, TR, BL, BR
-        arr[base + 0] = u0; arr[base + 1] = v0; // TL
-        arr[base + 2] = u1; arr[base + 3] = v0; // TR
-        arr[base + 4] = u0; arr[base + 5] = v1; // BL
-        arr[base + 6] = u1; arr[base + 7] = v1; // BR
+        const tex = new THREE.CanvasTexture(c);
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
       }
-      uvAttr.needsUpdate = true;
-    }
 
-    function createCharacterModel(color) {
-      const group = new THREE.Group();
-      const skinMat = playerSkinMat;
-
-      // Head
-      const headGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
-      // face order: +X(right), -X(left), +Y(top), -Y(bottom), +Z(front), -Z(back)
-      skinUV(headGeo, [
-        [16, 8, 8, 8],  // right
-        [0, 8, 8, 8],   // left
-        [8, 0, 8, 8],   // top
-        [16, 0, 8, 8],  // bottom
-        [8, 8, 8, 8],   // front (face)
-        [24, 8, 8, 8],  // back
-      ]);
-      const head = new THREE.Mesh(headGeo, skinMat);
-      head.position.y = 1.75;
-      head.castShadow = true; head.receiveShadow = true;
-      group.add(head);
-
-      // Body/torso
-      const bodyGeo = new THREE.BoxGeometry(0.5, 0.75, 0.25);
-      skinUV(bodyGeo, [
-        [28, 20, 4, 12], // right
-        [16, 20, 4, 12], // left
-        [20, 16, 8, 4],  // top
-        [28, 16, 8, 4],  // bottom
-        [20, 20, 8, 12], // front
-        [32, 20, 8, 12], // back
-      ]);
-      const body = new THREE.Mesh(bodyGeo, skinMat);
-      body.position.y = 1.125;
-      body.castShadow = true; body.receiveShadow = true;
-      group.add(body);
-
-      // Right arm
-      const lArmPivot = new THREE.Group();
-      lArmPivot.position.set(-0.375, 1.5, 0);
-      const lArmGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
-      skinUV(lArmGeo, [
-        [40, 52, 4, 12], // right
-        [32, 52, 4, 12], // left
-        [36, 48, 4, 4],  // top
-        [40, 48, 4, 4],  // bottom
-        [36, 52, 4, 12], // front
-        [44, 52, 4, 12], // back
-      ]);
-      const lArm = new THREE.Mesh(lArmGeo, skinMat);
-      lArm.position.y = -0.375;
-      lArm.castShadow = true; lArm.receiveShadow = true;
-      lArmPivot.add(lArm);
-      group.add(lArmPivot);
-
-      const rArmPivot = new THREE.Group();
-      rArmPivot.position.set(0.375, 1.5, 0);
-      const rArmGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
-      skinUV(rArmGeo, [
-        [48, 20, 4, 12], // right
-        [40, 20, 4, 12], // left
-        [44, 16, 4, 4],  // top
-        [48, 16, 4, 4],  // bottom
-        [44, 20, 4, 12], // front
-        [52, 20, 4, 12], // back
-      ]);
-      const rArm = new THREE.Mesh(rArmGeo, skinMat);
-      rArm.position.y = -0.375;
-      rArm.castShadow = true; rArm.receiveShadow = true;
-      rArmPivot.add(rArm);
-      group.add(rArmPivot);
-
-      // Left leg
-      const lLegPivot = new THREE.Group();
-      lLegPivot.position.set(-0.125, 0.75, 0);
-      const lLegGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
-      skinUV(lLegGeo, [
-        [24, 52, 4, 12], // right
-        [16, 52, 4, 12], // left
-        [20, 48, 4, 4],  // top
-        [24, 48, 4, 4],  // bottom
-        [20, 52, 4, 12], // front
-        [28, 52, 4, 12], // back
-      ]);
-      const lLeg = new THREE.Mesh(lLegGeo, skinMat);
-      lLeg.position.y = -0.375;
-      lLeg.castShadow = true; lLeg.receiveShadow = true;
-      lLegPivot.add(lLeg);
-      group.add(lLegPivot);
-
-      // Right leg
-      const rLegPivot = new THREE.Group();
-      rLegPivot.position.set(0.125, 0.75, 0);
-      const rLegGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
-      skinUV(rLegGeo, [
-        [8, 20, 4, 12],  // right
-        [0, 20, 4, 12],  // left
-        [4, 16, 4, 4],   // top
-        [8, 16, 4, 4],   // bottom
-        [4, 20, 4, 12],  // front
-        [12, 20, 4, 12], // back
-      ]);
-      const rLeg = new THREE.Mesh(rLegGeo, skinMat);
-      rLeg.position.y = -0.375;
-      rLeg.castShadow = true; rLeg.receiveShadow = true;
-      rLegPivot.add(rLeg);
-      group.add(rLegPivot);
-
-      // Store all meshes for red flash
-      const allMeshes = [head, body, lArm, rArm, lLeg, rLeg];
-      const origMats = allMeshes.map(m => m.material);
-
-      group.userData = {
-        lArmPivot, rArmPivot, lLegPivot, rLegPivot, head, body,
-        allMeshes, origMats,
-        walkPhase: 0, isCrouching: false
-      };
-      return group;
-    }
-
-    // Local player shadow caster — body/legs on layer 1 so the main camera never
-    // renders them, but the sun shadow camera (with layer 1 enabled) casts their shadow.
-    localPlayerModel = createCharacterModel(myColor);
-    const SHADOW_LAYER = 1;
-    localPlayerModel.userData.body.layers.set(SHADOW_LAYER);
-    localPlayerModel.userData.lLegPivot.traverse(c => { if (c.isMesh) c.layers.set(SHADOW_LAYER); });
-    localPlayerModel.userData.rLegPivot.traverse(c => { if (c.isMesh) c.layers.set(SHADOW_LAYER); });
-    localPlayerModel.userData.head.visible = false;
-    localPlayerModel.userData.lArmPivot.visible = false;
-    localPlayerModel.userData.rArmPivot.visible = false;
-    sun.shadow.camera.layers.enable(SHADOW_LAYER);
-    scene.add(localPlayerModel);
-
-    function addNametag(group, name) {
-      const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 48;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.roundRect(0, 0, 256, 48, 8); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 24px Courier New'; ctx.textAlign = 'center';
-      ctx.fillText(name.slice(0, 14), 128, 34);
-      const tex = new THREE.CanvasTexture(canvas);
-      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
-      label.scale.set(2, 0.4, 1); label.position.y = 2.3;
-      group.userData.nametag = label;
-      group.add(label);
-    }
-
-    // Red flash material for damage
-    const redFlashMat = new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.7 });
-
-    function flashPeerRed(id) {
-      const p = peers[id]; if (!p) return;
-      const ud = p.model.userData;
-      ud.allMeshes.forEach(m => m.material = redFlashMat);
-      setTimeout(() => {
-        ud.allMeshes.forEach((m, i) => m.material = ud.origMats[i]);
-      }, 150);
-    }
-
-    function addPeer(id, color, name) {
-      if (id === myId || peers[id]) return;
-      const model = createCharacterModel(color); addNametag(model, name || id);
-      scene.add(model);
-      peers[id] = { model, targetPos: null, targetYaw: 0, name: name || id, color };
-    }
-    function removePeer(id) { const p = peers[id]; if (!p) return; scene.remove(p.model); delete peers[id]; }
-    function updatePeerPos(id, pos, yaw_, crouching) {
-      const p = peers[id]; if (!p) return;
-      p.targetPos = new THREE.Vector3(pos.x, pos.y - PLAYER_H, pos.z);
-      p.targetYaw = yaw_;
-      // Crouch visual
-      const ud = p.model.userData;
-      if (crouching !== undefined) {
-        ud.isCrouching = crouching;
-        p.model.scale.y = crouching ? 0.8 : 1.0;
-        if (ud.nametag) ud.nametag.position.y = crouching ? 1.9 : 2.3;
+      /* UV helper: given a face rect in 64×64 UV space, return [u0,v0, u1,v0, u1,v1, u0,v1] */
+      function skinUV(geo, faceUVs) {
+        // faceUVs: array of 6 faces, each [x,y,w,h] in pixel coords on 64×64 skin
+        // Three.js BoxGeometry face order: +X (right), -X (left), +Y (top), -Y (bottom), +Z (front), -Z (back)
+        const uvAttr = geo.attributes.uv;
+        const S = 64;
+        // BoxGeometry has 4 verts per face × 6 faces = 24 verts, each with 2 UV floats
+        // Vert order per face (from Three.js source): TL, TR, BL, BR (CCW triangles)
+        // But stored as 2 triangles: [TL,TR,BL] and [TR,BR,BL] → 6 index entries but 4 unique verts
+        // The UV buffer has 4 entries per face in BoxGeometry
+        const arr = uvAttr.array;
+        for (let fi = 0; fi < 6; fi++) {
+          const [px, py, pw, ph] = faceUVs[fi];
+          const u0 = px / S,
+            u1 = (px + pw) / S;
+          const v0 = 1 - py / S,
+            v1 = 1 - (py + ph) / S;
+          const base = fi * 8; // 4 verts × 2 floats
+          // TL, TR, BL, BR
+          arr[base + 0] = u0;
+          arr[base + 1] = v0; // TL
+          arr[base + 2] = u1;
+          arr[base + 3] = v0; // TR
+          arr[base + 4] = u0;
+          arr[base + 5] = v1; // BL
+          arr[base + 6] = u1;
+          arr[base + 7] = v1; // BR
+        }
+        uvAttr.needsUpdate = true;
       }
-    }
 
-    /* ── PvP: punch player detection ── */
-    function tryPunchPlayer() {
-      const dir = new THREE.Vector3();
-      camera.getWorldDirection(dir);
-      const punchRay = new THREE.Raycaster(camera.position, dir, 0, 4); // 4 block reach for punching
+      function createCharacterModel(color) {
+        const group = new THREE.Group();
+        const skinMat = playerSkinMat;
 
-      // Collect all peer meshes
-      const peerMeshes = [];
-      for (const id in peers) {
-        const p = peers[id];
-        // Use all the character meshes for hit detection
-        p.model.traverse(child => {
-          if (child.isMesh) { child.userData._peerId = id; peerMeshes.push(child); }
-        });
+        // Head
+        const headGeo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+        // face order: +X(right), -X(left), +Y(top), -Y(bottom), +Z(front), -Z(back)
+        skinUV(headGeo, [
+          [16, 8, 8, 8], // right
+          [0, 8, 8, 8], // left
+          [8, 0, 8, 8], // top
+          [16, 0, 8, 8], // bottom
+          [8, 8, 8, 8], // front (face)
+          [24, 8, 8, 8], // back
+        ]);
+        const head = new THREE.Mesh(headGeo, skinMat);
+        head.position.y = 1.75;
+        head.castShadow = true;
+        head.receiveShadow = true;
+        group.add(head);
+
+        // Body/torso
+        const bodyGeo = new THREE.BoxGeometry(0.5, 0.75, 0.25);
+        skinUV(bodyGeo, [
+          [28, 20, 4, 12], // right
+          [16, 20, 4, 12], // left
+          [20, 16, 8, 4], // top
+          [28, 16, 8, 4], // bottom
+          [20, 20, 8, 12], // front
+          [32, 20, 8, 12], // back
+        ]);
+        const body = new THREE.Mesh(bodyGeo, skinMat);
+        body.position.y = 1.125;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        group.add(body);
+
+        // Right arm
+        const lArmPivot = new THREE.Group();
+        lArmPivot.position.set(-0.375, 1.5, 0);
+        const lArmGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
+        skinUV(lArmGeo, [
+          [40, 52, 4, 12], // right
+          [32, 52, 4, 12], // left
+          [36, 48, 4, 4], // top
+          [40, 48, 4, 4], // bottom
+          [36, 52, 4, 12], // front
+          [44, 52, 4, 12], // back
+        ]);
+        const lArm = new THREE.Mesh(lArmGeo, skinMat);
+        lArm.position.y = -0.375;
+        lArm.castShadow = true;
+        lArm.receiveShadow = true;
+        lArmPivot.add(lArm);
+        group.add(lArmPivot);
+
+        const rArmPivot = new THREE.Group();
+        rArmPivot.position.set(0.375, 1.5, 0);
+        const rArmGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
+        skinUV(rArmGeo, [
+          [48, 20, 4, 12], // right
+          [40, 20, 4, 12], // left
+          [44, 16, 4, 4], // top
+          [48, 16, 4, 4], // bottom
+          [44, 20, 4, 12], // front
+          [52, 20, 4, 12], // back
+        ]);
+        const rArm = new THREE.Mesh(rArmGeo, skinMat);
+        rArm.position.y = -0.375;
+        rArm.castShadow = true;
+        rArm.receiveShadow = true;
+        rArmPivot.add(rArm);
+        group.add(rArmPivot);
+
+        // Left leg
+        const lLegPivot = new THREE.Group();
+        lLegPivot.position.set(-0.125, 0.75, 0);
+        const lLegGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
+        skinUV(lLegGeo, [
+          [24, 52, 4, 12], // right
+          [16, 52, 4, 12], // left
+          [20, 48, 4, 4], // top
+          [24, 48, 4, 4], // bottom
+          [20, 52, 4, 12], // front
+          [28, 52, 4, 12], // back
+        ]);
+        const lLeg = new THREE.Mesh(lLegGeo, skinMat);
+        lLeg.position.y = -0.375;
+        lLeg.castShadow = true;
+        lLeg.receiveShadow = true;
+        lLegPivot.add(lLeg);
+        group.add(lLegPivot);
+
+        // Right leg
+        const rLegPivot = new THREE.Group();
+        rLegPivot.position.set(0.125, 0.75, 0);
+        const rLegGeo = new THREE.BoxGeometry(0.25, 0.75, 0.25);
+        skinUV(rLegGeo, [
+          [8, 20, 4, 12], // right
+          [0, 20, 4, 12], // left
+          [4, 16, 4, 4], // top
+          [8, 16, 4, 4], // bottom
+          [4, 20, 4, 12], // front
+          [12, 20, 4, 12], // back
+        ]);
+        const rLeg = new THREE.Mesh(rLegGeo, skinMat);
+        rLeg.position.y = -0.375;
+        rLeg.castShadow = true;
+        rLeg.receiveShadow = true;
+        rLegPivot.add(rLeg);
+        group.add(rLegPivot);
+
+        // Store all meshes for red flash
+        const allMeshes = [head, body, lArm, rArm, lLeg, rLeg];
+        const origMats = allMeshes.map((m) => m.material);
+
+        group.userData = {
+          lArmPivot,
+          rArmPivot,
+          lLegPivot,
+          rLegPivot,
+          head,
+          body,
+          allMeshes,
+          origMats,
+          walkPhase: 0,
+          isCrouching: false,
+        };
+        return group;
       }
-      if (peerMeshes.length === 0) return false;
 
-      const hits = punchRay.intersectObjects(peerMeshes);
-      if (hits.length === 0) return false;
-
-      const hitId = hits[0].object.userData._peerId;
-      if (!hitId) return false;
-
-      // Send punch event
-      const knockDir = dir.clone().normalize();
-      wio.ws.emit('player-punch', {
-        from: myId, fromName: myName, target: hitId,
-        kx: knockDir.x, kz: knockDir.z
+      // Local player shadow caster — body/legs on layer 1 so the main camera never
+      // renders them, but the sun shadow camera (with layer 1 enabled) casts their shadow.
+      localPlayerModel = createCharacterModel(myColor);
+      const SHADOW_LAYER = 1;
+      localPlayerModel.userData.body.layers.set(SHADOW_LAYER);
+      localPlayerModel.userData.lLegPivot.traverse((c) => {
+        if (c.isMesh) c.layers.set(SHADOW_LAYER);
       });
-      // Visual feedback: flash that peer red locally
-      flashPeerRed(hitId);
-      return true;
-    }
+      localPlayerModel.userData.rLegPivot.traverse((c) => {
+        if (c.isMesh) c.layers.set(SHADOW_LAYER);
+      });
+      localPlayerModel.userData.head.visible = false;
+      localPlayerModel.userData.lArmPivot.visible = false;
+      localPlayerModel.userData.rArmPivot.visible = false;
+      sun.shadow.camera.layers.enable(SHADOW_LAYER);
+      scene.add(localPlayerModel);
 
-    /* ── Handle being punched ── */
-    let lastHitTime = 0;
-    let lastAttacker = null;
-
-    wio.ws.on('player-punch', d => {
-      if (d.target !== myId) {
-        if (d.target && peers[d.target]) flashPeerRed(d.target);
-        return;
+      function addNametag(group, name) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 48;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "rgba(0,0,0,.55)";
+        ctx.roundRect(0, 0, 256, 48, 8);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 24px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText(name.slice(0, 14), 128, 34);
+        const tex = new THREE.CanvasTexture(canvas);
+        const label = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: tex, transparent: true }),
+        );
+        label.scale.set(2, 0.4, 1);
+        label.position.y = 2.3;
+        group.userData.nametag = label;
+        group.add(label);
       }
-      const now = performance.now();
-      if (now - lastHitTime < IFRAME_MS) return;
-      lastHitTime = now;
 
-      // Track who hit us
-      lastAttacker = d.fromName || d.from;
+      // Red flash material for damage
+      const redFlashMat = new THREE.MeshBasicMaterial({
+        color: 0xff0000,
+        transparent: true,
+        opacity: 0.7,
+      });
 
-      takeDamage(1);
-
-      // Flash screen red
-      const flash = document.getElementById('damage-flash');
-      flash.classList.add('active');
-      setTimeout(() => flash.classList.remove('active'), 120);
-
-      // Knockback
-      const kbStrength = 6;
-      velY = 4; onGround = false;
-      playerPos.x += (d.kx || 0) * kbStrength * 0.05;
-      playerPos.z += (d.kz || 0) * kbStrength * 0.05;
-    });
-
-    // Peer death/respawn visibility
-    wio.ws.on('player-dead', d => {
-      const p = peers[d.id]; if (p) p.model.visible = false;
-    });
-    wio.ws.on('player-respawn', d => {
-      const p = peers[d.id];
-      if (p) {
-        p.model.visible = true;
-        if (d.pos) updatePeerPos(d.id, d.pos, 0);
+      function flashPeerRed(id) {
+        const p = peers[id];
+        if (!p) return;
+        const ud = p.model.userData;
+        ud.allMeshes.forEach((m) => (m.material = redFlashMat));
+        setTimeout(() => {
+          ud.allMeshes.forEach((m, i) => (m.material = ud.origMats[i]));
+        }, 150);
       }
-    });
 
-    /* ── Animate peers ── */
-    setInterval(() => {
-      const dt = 0.016;
-      for (const id in peers) {
-        const p = peers[id]; if (!p.targetPos) continue;
-        const m = p.model, prev = m.position.clone();
-        m.position.lerp(p.targetPos, Math.min(1, dt * 12));
-        m.rotation.y = p.targetYaw + Math.PI;
-        const dx = m.position.x - prev.x, dz = m.position.z - prev.z;
-        const speed = Math.sqrt(dx * dx + dz * dz) / dt;
-        const ud = m.userData;
-        if (speed > 0.5) {
-          ud.walkPhase += dt * 8;
-          const sw = Math.sin(ud.walkPhase) * 0.6;
-          ud.lArmPivot.rotation.x = sw; ud.rArmPivot.rotation.x = -sw;
-          ud.lLegPivot.rotation.x = -sw * 0.7; ud.rLegPivot.rotation.x = sw * 0.7;
-        } else {
-          ud.lArmPivot.rotation.x *= 0.85; ud.rArmPivot.rotation.x *= 0.85;
-          ud.lLegPivot.rotation.x *= 0.85; ud.rLegPivot.rotation.x *= 0.85;
+      function addPeer(id, color, name) {
+        if (id === myId || peers[id]) return;
+        const model = createCharacterModel(color);
+        addNametag(model, name || id);
+        scene.add(model);
+        peers[id] = {
+          model,
+          targetPos: null,
+          targetYaw: 0,
+          name: name || id,
+          color,
+        };
+      }
+      function removePeer(id) {
+        const p = peers[id];
+        if (!p) return;
+        scene.remove(p.model);
+        delete peers[id];
+      }
+      function updatePeerPos(id, pos, yaw_, crouching) {
+        const p = peers[id];
+        if (!p) return;
+        p.targetPos = new THREE.Vector3(pos.x, pos.y - PLAYER_H, pos.z);
+        p.targetYaw = yaw_;
+        // Crouch visual
+        const ud = p.model.userData;
+        if (crouching !== undefined) {
+          ud.isCrouching = crouching;
+          p.model.scale.y = crouching ? 0.8 : 1.0;
+          if (ud.nametag) ud.nametag.position.y = crouching ? 1.9 : 2.3;
         }
       }
-    }, 16);
 
-    /* ── Network events ── */
-    wio.ws.onConnect(() => {
-      connDot.classList.add('on'); connText.textContent = 'Connected';
-      if (myName) wio.ws.emit('player-join', { id: myId, color: myColor, name: myName, pos: playerPos, yaw });
-    });
-    wio.ws.onDisconnect(() => { connDot.classList.remove('on'); connText.textContent = 'Disconnected'; });
-    wio.ws.onReconnect(() => {
-      connDot.classList.add('on'); connText.textContent = 'Connected';
-      if (myName) wio.ws.emit('player-join', { id: myId, color: myColor, name: myName, pos: playerPos, yaw });
-    });
+      /* ── PvP: punch player detection ── */
+      function tryPunchPlayer() {
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        const punchRay = new THREE.Raycaster(camera.position, dir, 0, 4); // 4 block reach for punching
 
-    wio.ws.on('player-join', d => {
-      if (!d.name) return; // ignore unnamed/ghost players
-      addPeer(d.id, d.color, d.name);
-      if (d.pos) updatePeerPos(d.id, d.pos, d.yaw || 0);
-      playerCount++; updPC();
-      addChatMsg(null, `${d.name} joined`, true);
-      if (myName) {
-        wio.ws.emit('player-here', { id: myId, color: myColor, name: myName, pos: playerPos, yaw });
-        if (blockDiffs.length > 0) wio.ws.emit('world-sync', { diffs: blockDiffs });
+        // Collect all peer meshes
+        const peerMeshes = [];
+        for (const id in peers) {
+          const p = peers[id];
+          // Use all the character meshes for hit detection
+          p.model.traverse((child) => {
+            if (child.isMesh) {
+              child.userData._peerId = id;
+              peerMeshes.push(child);
+            }
+          });
+        }
+        if (peerMeshes.length === 0) return false;
+
+        const hits = punchRay.intersectObjects(peerMeshes);
+        if (hits.length === 0) return false;
+
+        const hitId = hits[0].object.userData._peerId;
+        if (!hitId) return false;
+
+        // Send punch event
+        const knockDir = dir.clone().normalize();
+        wio.ws.emit("player-punch", {
+          from: myId,
+          fromName: myName,
+          target: hitId,
+          kx: knockDir.x,
+          kz: knockDir.z,
+        });
+        // Visual feedback: flash that peer red locally
+        flashPeerRed(hitId);
+        return true;
       }
-    });
-    wio.ws.on('player-here', d => {
-      if (!d.name) return;
-      addPeer(d.id, d.color, d.name);
-      if (d.pos) updatePeerPos(d.id, d.pos, d.yaw || 0);
-    });
-    // Receive block diffs from existing players to sync world state
-    wio.ws.on('world-sync', d => {
-      if (d.diffs && Array.isArray(d.diffs)) {
-        for (const diff of d.diffs) setBlock(diff.x, diff.y, diff.z, diff.t, true);
-      }
-    });
-    wio.ws.on('player-move', d => {
-      if (!d.name) return; // ignore unnamed
-      if (!peers[d.id]) addPeer(d.id, d.color || 0xaaaaaa, d.name);
-      updatePeerPos(d.id, d.pos, d.yaw || 0, d.crouching || false);
-    });
-    wio.ws.on('user-left', d => { playerCount = d.connectedCount || Math.max(1, playerCount - 1); updPC(); });
-    wio.ws.on('player-leave', d => {
-      addChatMsg(null, `${peers[d.id]?.name || d.id} left`, true);
-      removePeer(d.id); playerCount = Math.max(1, playerCount - 1); updPC();
-    });
-    wio.ws.on('user-joined', d => { playerCount = d.connectedCount || playerCount + 1; updPC(); });
-    wio.ws.on('chat', d => { if (d.id !== myId) addChatMsg(d.name || d.id, d.text); });
-    // Real-time block changes from other players
-    wio.ws.on('block-change', d => { setBlock(d.x, d.y, d.z, d.t, true); });
 
-    // Broadcast position
-    setInterval(() => {
-      if (!wio.ws.connected || !myName || isDead) return;
-      wio.ws.emit('player-move', {
-        id: myId, color: myColor, name: myName,
-        pos: { x: playerPos.x, y: playerPos.y, z: playerPos.z }, yaw,
-        crouching: isCrouching
+      /* ── Handle being punched ── */
+      let lastHitTime = 0;
+      let lastAttacker = null;
+
+      wio.ws.on("player-punch", (d) => {
+        if (d.target !== myId) {
+          if (d.target && peers[d.target]) flashPeerRed(d.target);
+          return;
+        }
+        const now = performance.now();
+        if (now - lastHitTime < IFRAME_MS) return;
+        lastHitTime = now;
+
+        // Track who hit us
+        lastAttacker = d.fromName || d.from;
+
+        takeDamage(1);
+
+        // Flash screen red
+        const flash = document.getElementById("damage-flash");
+        flash.classList.add("active");
+        setTimeout(() => flash.classList.remove("active"), 120);
+
+        // Knockback
+        const kbStrength = 6;
+        velY = 4;
+        onGround = false;
+        playerPos.x += (d.kx || 0) * kbStrength * 0.05;
+        playerPos.z += (d.kz || 0) * kbStrength * 0.05;
       });
-    }, SEND_RATE);
 
-    function updPC() { document.getElementById('players-online').textContent = `Players: ${playerCount}`; }
-    window.addEventListener('beforeunload', () => { wio.ws.emit('player-leave', { id: myId }); });
+      // Peer death/respawn visibility
+      wio.ws.on("player-dead", (d) => {
+        const p = peers[d.id];
+        if (p) p.model.visible = false;
+      });
+      wio.ws.on("player-respawn", (d) => {
+        const p = peers[d.id];
+        if (p) {
+          p.model.visible = true;
+          if (d.pos) updatePeerPos(d.id, d.pos, 0);
+        }
+      });
 
-    update();
-  </script>
-</body>
+      /* ── Animate peers ── */
+      setInterval(() => {
+        const dt = 0.016;
+        for (const id in peers) {
+          const p = peers[id];
+          if (!p.targetPos) continue;
+          const m = p.model,
+            prev = m.position.clone();
+          m.position.lerp(p.targetPos, Math.min(1, dt * 12));
+          m.rotation.y = p.targetYaw + Math.PI;
+          const dx = m.position.x - prev.x,
+            dz = m.position.z - prev.z;
+          const speed = Math.sqrt(dx * dx + dz * dz) / dt;
+          const ud = m.userData;
+          if (speed > 0.5) {
+            ud.walkPhase += dt * 8;
+            const sw = Math.sin(ud.walkPhase) * 0.6;
+            ud.lArmPivot.rotation.x = sw;
+            ud.rArmPivot.rotation.x = -sw;
+            ud.lLegPivot.rotation.x = -sw * 0.7;
+            ud.rLegPivot.rotation.x = sw * 0.7;
+          } else {
+            ud.lArmPivot.rotation.x *= 0.85;
+            ud.rArmPivot.rotation.x *= 0.85;
+            ud.lLegPivot.rotation.x *= 0.85;
+            ud.rLegPivot.rotation.x *= 0.85;
+          }
+        }
+      }, 16);
 
+      /* ── Network events ── */
+      wio.ws.onConnect(() => {
+        connDot.classList.add("on");
+        connText.textContent = "Connected";
+        if (myName)
+          wio.ws.emit("player-join", {
+            id: myId,
+            color: myColor,
+            name: myName,
+            pos: playerPos,
+            yaw,
+          });
+      });
+      wio.ws.onDisconnect(() => {
+        connDot.classList.remove("on");
+        connText.textContent = "Disconnected";
+      });
+      wio.ws.onReconnect(() => {
+        connDot.classList.add("on");
+        connText.textContent = "Connected";
+        if (myName)
+          wio.ws.emit("player-join", {
+            id: myId,
+            color: myColor,
+            name: myName,
+            pos: playerPos,
+            yaw,
+          });
+      });
+
+      wio.ws.on("player-join", (d) => {
+        if (!d.name) return; // ignore unnamed/ghost players
+        addPeer(d.id, d.color, d.name);
+        if (d.pos) updatePeerPos(d.id, d.pos, d.yaw || 0);
+        playerCount++;
+        updPC();
+        addChatMsg(null, `${d.name} joined`, true);
+        if (myName) {
+          wio.ws.emit("player-here", {
+            id: myId,
+            color: myColor,
+            name: myName,
+            pos: playerPos,
+            yaw,
+          });
+          if (blockDiffs.length > 0)
+            wio.ws.emit("world-sync", { diffs: blockDiffs });
+        }
+      });
+      wio.ws.on("player-here", (d) => {
+        if (!d.name) return;
+        addPeer(d.id, d.color, d.name);
+        if (d.pos) updatePeerPos(d.id, d.pos, d.yaw || 0);
+      });
+      // Receive block diffs from existing players to sync world state
+      wio.ws.on("world-sync", (d) => {
+        if (d.diffs && Array.isArray(d.diffs)) {
+          for (const diff of d.diffs)
+            setBlock(diff.x, diff.y, diff.z, diff.t, true);
+        }
+      });
+      wio.ws.on("player-move", (d) => {
+        if (!d.name) return; // ignore unnamed
+        if (!peers[d.id]) addPeer(d.id, d.color || 0xaaaaaa, d.name);
+        updatePeerPos(d.id, d.pos, d.yaw || 0, d.crouching || false);
+      });
+      wio.ws.on("user-left", (d) => {
+        playerCount = d.connectedCount || Math.max(1, playerCount - 1);
+        updPC();
+      });
+      wio.ws.on("player-leave", (d) => {
+        addChatMsg(null, `${peers[d.id]?.name || d.id} left`, true);
+        removePeer(d.id);
+        playerCount = Math.max(1, playerCount - 1);
+        updPC();
+      });
+      wio.ws.on("user-joined", (d) => {
+        playerCount = d.connectedCount || playerCount + 1;
+        updPC();
+      });
+      wio.ws.on("chat", (d) => {
+        if (d.id !== myId) addChatMsg(d.name || d.id, d.text);
+      });
+      // Real-time block changes from other players
+      wio.ws.on("block-change", (d) => {
+        setBlock(d.x, d.y, d.z, d.t, true);
+      });
+
+      // Broadcast position
+      setInterval(() => {
+        if (!wio.ws.connected || !myName || isDead) return;
+        wio.ws.emit("player-move", {
+          id: myId,
+          color: myColor,
+          name: myName,
+          pos: { x: playerPos.x, y: playerPos.y, z: playerPos.z },
+          yaw,
+          crouching: isCrouching,
+        });
+      }, SEND_RATE);
+
+      function updPC() {
+        document.getElementById("players-online").textContent =
+          `Players: ${playerCount}`;
+      }
+      window.addEventListener("beforeunload", () => {
+        wio.ws.emit("player-leave", { id: myId });
+      });
+
+      update();
+    </script>
+  </body>
 </html>
