@@ -70,6 +70,7 @@ function wantsHelp(args: string[]): boolean {
 }
 
 function showHelp() {
+  printLogo();
   printInfo(`Usage: wio <command> [options]
 
 Commands:
@@ -196,7 +197,9 @@ async function runInit(args: string[]): Promise<void> {
   const cwd = process.cwd();
   const useCurrentDir = project_name === ".";
   const targetDir = useCurrentDir ? cwd : project_name;
-  const displayName = useCurrentDir ? getBaseName(cwd) || "project" : project_name;
+  const displayName = useCurrentDir
+    ? getBaseName(cwd) || "project"
+    : project_name;
 
   if (useCurrentDir) {
     if (await exists(`${cwd}/${CONFIG_FILE_NAME}`)) {
