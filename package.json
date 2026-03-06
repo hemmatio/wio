@@ -46,6 +46,6 @@
     "create-issues": "bash dev/scripts/create_issues.sh"
   },
   "bin": {
-    "wio": "cli/main.ts"
+    "wio": "cli/index.ts"
   }
 }
