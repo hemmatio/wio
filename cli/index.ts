@@ -65,6 +65,7 @@ function wantsHelp(args: string[]): boolean {
 }
 
 function showHelp() {
+  printLogo();
   console.log(`Usage: wio <command> [options]
 
 Commands:
@@ -292,8 +293,6 @@ async function runVersion(): Promise<void> {
 const rawArgs = Bun.argv.slice(2);
 const command = rawArgs[0];
 const commandArgs = rawArgs.slice(1);
-
-printLogo();
 
 if (
   rawArgs.length === 0 ||
