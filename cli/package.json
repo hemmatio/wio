@@ -1,0 +1,20 @@
+{
+  "version": "0.0.7",
+  "name": "wio-cli",
+  "module": "index.ts",
+  "type": "module",
+  "files": [
+    "index.ts",
+    "AGENTS.sample.md"
+  ],
+  "bin": {
+    "wio": "./index.ts",
+    "wio-cli": "./index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}

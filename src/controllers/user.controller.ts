@@ -15,6 +15,14 @@ export async function create(_: FastifyRequest, reply: FastifyReply) {
   return reply.code(201).send({ tag: user.tag });
 }
 
+export async function renderRegister(_: FastifyRequest, reply: FastifyReply) {
+  return reply.viewAsync("register.ejs");
+}
+
+export async function renderLogin(_: FastifyRequest, reply: FastifyReply) {
+  return reply.viewAsync("login.ejs");
+}
+
 function generateSixteenDigit(): string {
   const range = 10n ** 16n;
   const offset = 10n ** 15n;
