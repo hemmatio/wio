@@ -15,6 +15,7 @@
     ></textarea>
     <br />
     <button id="send">Send</button>
+    <button id="play-sound">Play Pop</button>
     <pre id="response"></pre>
 
     <script type="module">
@@ -23,6 +24,7 @@
       const promptEl = document.getElementById("prompt");
       const responseEl = document.getElementById("response");
       const sendBtn = document.getElementById("send");
+      const playSoundBtn = document.getElementById("play-sound");
 
       sendBtn.addEventListener("click", async () => {
         responseEl.textContent = "Loading...";
@@ -33,6 +35,10 @@
         } catch (err) {
           responseEl.textContent = "Error: " + err.message;
         }
+      });
+
+      playSoundBtn.addEventListener("click", async () => {
+        await wio.playSound("pop");
       });
     </script>
   </body>
