@@ -52,6 +52,10 @@ async function runCommand(cmd: string, args: string[]): Promise<boolean> {
     return true;
   }
   if (cmd === "list") {
+    if (wantsHelp(args)) {
+      await showCommandHelp("list");
+      return true;
+    }
     await runList();
     return true;
   }
