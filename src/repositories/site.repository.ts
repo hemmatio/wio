@@ -16,6 +16,10 @@ export async function findSiteByName(name: string): Promise<Site | null> {
   return result[0] ?? null;
 }
 
+export async function deleteSiteById(siteId: number): Promise<void> {
+  await sql`DELETE FROM sites WHERE id = ${siteId};`;
+}
+
 export async function findSitesByOwner(ownerId: number): Promise<Site[]> {
   return sql<Site[]>`
     SELECT *

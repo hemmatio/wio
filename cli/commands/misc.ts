@@ -7,6 +7,7 @@ const COMMANDS = [
   ["init [name]", "Create new project"],
   ["push", "Push to remote"],
   ["list", "List your projects"],
+  ["delete [name]", "Delete a project"],
   ["login <user-tag>", "Sign in"],
   ["logout", "Sign out"],
   ["status", "Show project + auth status"],
@@ -31,6 +32,13 @@ const COMMAND_USAGE: Record<string, string[]> = {
     "Usage: wio list",
     "",
     "  Lists your deployed projects.",
+    "  Requires login. Run: wio login <user-tag>",
+  ],
+  delete: [
+    "Usage: wio delete [name]",
+    "",
+    "  Deletes your deployed project.",
+    "  Run without name to interactively select a project to delete.",
     "  Requires login. Run: wio login <user-tag>",
   ],
   login: [

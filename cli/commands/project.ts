@@ -15,7 +15,7 @@ import {
 } from "../helpers/config";
 import { fetchWithAuth } from "../helpers/authentication";
 import { validateProjectName, getBaseName } from "../helpers/utils";
-import { styledInput } from "../helpers/input";
+import { prompt, styledInput, selectProject } from "../helpers/input";
 import { API_URL, MAX_ARCHIVE_SIZE } from "../helpers/constants";
 
 export async function runInit(args: string[]): Promise<void> {
@@ -220,6 +220,83 @@ export async function runList(): Promise<void> {
         `  ${row.name.padEnd(nameWidth)}  ${row.url.padEnd(urlWidth)}  ${c.dim(row.date)}`,
       );
     }
+  } catch (err) {
+    printError(describeError(err));
+    process.exit(1);
+  }
+}
+
+export async function runDelete(args: string[]): Promise<void> {
+  let name = args[0]?.trim();
+  
+  const config = await readWioConfig();
+  if (!config.auth?.token) {
+    printError("You are not logged in. Run: wio login <user-tag>");
+    process.exit(1);
+  }
+
+  // If no name provided, show interactive selection
+  if (!name) {
+    try {
+      const response = await fetchWithAuth(`${API_URL}/api/sites`);
+      if (!response.ok) {
+        printError(`Server error: ${response.status} ${response.statusText}`);
+        process.exit(1);
+      }
+      const { sites } = (await response.json()) as {
+        sites: { name: string; created_at: string }[];
+      };
+      
+      if (sites.length === 0) {
+        printInfo("No projects found.");
+        return;
+      }
+
+      const siteNames = sites.map((s) => s.name);
+      try {
+        name = await selectProject(siteNames);
+      } catch (err) {
+        printInfo("Cancelled.");
+        return;
+      }
+      
+      if (!name) {
+        printInfo("No project selected.");
+        return;
+      }
+    } catch (err) {
+      printError(describeError(err));
+      process.exit(1);
+    }
+  }
+
+  // Delete the selected or provided project
+  printError(`This will permanently delete "${name}" and all its files.`);
+  const answer = await prompt(c.red(`Type "${name}" to confirm: `));
+  if (answer !== name) {
+    printInfo("Cancelled.");
+    return;
+  }
+
+  try {
+    const response = await fetchWithAuth(`${API_URL}/api/site/${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    });
+
+    if (response.status === 404) {
+      printError(`Project "${name}" not found.`);
+      process.exit(1);
+    }
+    if (response.status === 401) {
+      printError(`You do not own "${name}".`);
+      process.exit(1);
+    }
+    if (!response.ok) {
+      printError(`Server error: ${response.status} ${response.statusText}`);
+      process.exit(1);
+    }
+
+    printSuccess(`Deleted "${name}".`);
   } catch (err) {
     printError(describeError(err));
     process.exit(1);

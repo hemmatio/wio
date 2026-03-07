@@ -1,6 +1,6 @@
 import type { FastifyRequest, FastifyReply } from "fastify";
 import { getS3Path } from "../helpers/storage";
-import { findSiteByName, createSite } from "../repositories/site.repository";
+import { findSiteByName, createSite, deleteSiteById } from "../repositories/site.repository";
 import {
   clearSiteFiles,
   insertSiteFile,
@@ -67,6 +67,20 @@ async function uploadExtractedFiles(
     await writeS3File(s3Path, await blob.arrayBuffer());
     await insertSiteFile(siteId, s3Path, path);
   }
+}
+
+export async function deleteSite(request: FastifyRequest, reply: FastifyReply) {
+  const { name } = request.params as { name: string };
+  const site = await findSiteByName(name);
+
+  if (!site) return reply.code(404).send({ error: "Site not found" });
+  if (site.owner_id !== request.currentUser!.id)
+    return reply.code(401).send({ error: "You do not own this site" });
+
+  await cleanExistingSiteFiles(site.id);
+  await deleteSiteById(site.id);
+
+  return reply.code(200).send({ site: name });
 }
 
 export async function push(request: FastifyRequest, reply: FastifyReply) {
