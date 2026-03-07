@@ -158,12 +158,11 @@ export async function runPush(): Promise<void> {
       process.exit(1);
     }
 
-    const result = (await response.json()) as { url?: string };
-    const liveUrl =
-      typeof result.url === "string" && result.url.trim().length > 0
-        ? result.url
-        : siteUrl(projectName, API_URL);
-    const urlLine = `\n  Live at: ${liveUrl}`;
+    const result = (await response.json()) as { site?: string };
+    const urlLine =
+      typeof result.site === "string"
+        ? `\n  Live at: https://${result.site}.wio.onl`
+        : "";
     printSuccess(`Push successful!${urlLine}`);
   } catch (err) {
     printError(describeError(err));
