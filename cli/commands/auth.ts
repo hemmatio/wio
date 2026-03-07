@@ -6,7 +6,7 @@ import {
   CONFIG_FILE_NAME,
 } from "../helpers/config";
 import { prompt } from "../helpers/input";
-import { API_URL } from "../helpers/constants";
+import { API_URL, REGISTER_URL } from "../helpers/constants";
 
 export async function runLogin(args: string[]): Promise<void> {
   let tag = args[0]?.trim();
@@ -15,13 +15,13 @@ export async function runLogin(args: string[]): Promise<void> {
       tag = await prompt("User tag: ");
       if (!tag) {
         printError("Error: user tag is required");
-        printInfo("Visit https://wio.onl/register to get a user tag.");
+        printInfo(`Visit ${REGISTER_URL} to get a user tag.`);
         process.exit(1);
       }
     } else {
       printError("Error: user tag is required");
       printError("Usage: wio login <user-tag>");
-      printInfo("Visit https://wio.onl/register to get a user tag.");
+      printInfo(`Visit ${REGISTER_URL} to get a user tag.`);
       process.exit(1);
     }
   }
@@ -35,7 +35,7 @@ export async function runLogin(args: string[]): Promise<void> {
 
     if (!response.ok) {
       printError("Unauthorized: user tag not recognized");
-      printInfo("Visit https://wio.onl/register to get a user tag.");
+      printInfo(`Visit ${REGISTER_URL} to get a user tag.`);
       process.exit(1);
     }
 

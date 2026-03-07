@@ -67,7 +67,12 @@ export async function runInit(args: string[]): Promise<void> {
     const agents_md = await readFile(`${import.meta.dir}/../AGENTS.sample.md`);
     await writeFile(`${targetDir}/AGENTS.md`, agents_md);
 
-    const config: WioConfig = { name: displayName };
+    // Preserve auth info if it exists in the current config
+    const existingConfig = await readWioConfig();
+    const config: WioConfig = {
+      name: displayName,
+      ...(existingConfig.auth ? { auth: existingConfig.auth } : {}),
+    };
     await writeFile(
       `${targetDir}/${CONFIG_FILE_NAME}`,
       YAML.stringify(config, null, 2),
@@ -154,8 +159,11 @@ export async function runPush(): Promise<void> {
     }
 
     const result = (await response.json()) as { url?: string };
-    const urlLine =
-      typeof result.url === "string" ? `\n  Live at: ${result.url}` : "";
+    const liveUrl =
+      typeof result.url === "string" && result.url.trim().length > 0
+        ? result.url
+        : siteUrl(projectName, API_URL);
+    const urlLine = `\n  Live at: ${liveUrl}`;
     printSuccess(`Push successful!${urlLine}`);
   } catch (err) {
     printError(describeError(err));
@@ -166,7 +174,8 @@ export async function runPush(): Promise<void> {
 function siteUrl(siteName: string, apiUrl: string): string {
   const url = new URL(apiUrl);
   if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
-    return `http://${siteName}.lvh.me:${url.port}`;
+    const port = url.port ? `:${url.port}` : "";
+    return `http://${siteName}.lvh.me${port}`;
   }
   return `${url.protocol}//${siteName}.${url.hostname}`;
 }

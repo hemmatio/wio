@@ -1,6 +1,7 @@
 import { printInfo, c } from "../helpers/pretty_print";
 import { getVersion } from "../helpers/utils";
 import { stripAnsi, padRight } from "../helpers/display";
+import { API_URL, REGISTER_URL } from "../helpers/constants";
 
 const COMMANDS = [
   ["init [name]", "Create new project"],
@@ -29,7 +30,7 @@ const COMMAND_USAGE: Record<string, string[]> = {
     "Usage: wio login <user-tag>",
     "",
     "  Signs in with your Wio user tag.",
-    "  Get a tag at https://wio.onl/register",
+    `  Get a tag at ${REGISTER_URL}`,
   ],
   logout: ["Usage: wio logout", "", "  Removes your saved auth token."],
   status: [
@@ -51,7 +52,7 @@ export async function showHelp() {
     printInfo(`  ${padded}  ${desc ?? ""}`);
   }
   console.log();
-  printInfo("Visit https://wio.onl for more information.");
+  printInfo(`Visit ${API_URL} for more information.`);
 }
 
 export async function showCommandHelp(cmd: string): Promise<void> {
