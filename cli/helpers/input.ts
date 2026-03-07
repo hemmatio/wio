@@ -1,4 +1,4 @@
-import { input } from "@inquirer/prompts";
+import { input, select } from "@inquirer/prompts";
 
 const STYLED_INPUT_THEME = {
   style: {
@@ -28,4 +28,15 @@ export async function styledInput(
     },
   });
   return answer.trim();
+}
+
+export async function selectProject(
+  choices: string[],
+): Promise<string> {
+  if (!process.stdin.isTTY) return "";
+  const selected = await select({
+    message: "Select a project to delete",
+    choices: choices.map((name) => ({ name, value: name })),
+  });
+  return selected;
 }

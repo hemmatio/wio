@@ -270,6 +270,27 @@ export async function runDelete(args: string[]): Promise<void> {
     }
   }
 
+  // Verify that the project exists and is owned by the user
+  try {
+    const response = await fetchWithAuth(`${API_URL}/api/sites`);
+    if (!response.ok) {
+      printError(`Server error: ${response.status} ${response.statusText}`);
+      process.exit(1);
+    }
+    const { sites } = (await response.json()) as {
+      sites: { name: string; created_at: string }[];
+    };
+    
+    const projectExists = sites.some((s) => s.name === name);
+    if (!projectExists) {
+      printError(`Project "${name}" not found or you do not own it.`);
+      process.exit(1);
+    }
+  } catch (err) {
+    printError(describeError(err));
+    process.exit(1);
+  }
+
   // Delete the selected or provided project
   printError(`This will permanently delete "${name}" and all its files.`);
   const answer = await prompt(c.red(`Type "${name}" to confirm: `));
