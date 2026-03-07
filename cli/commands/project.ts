@@ -163,6 +163,52 @@ export async function runPush(): Promise<void> {
   }
 }
 
+function siteUrl(siteName: string, apiUrl: string): string {
+  const url = new URL(apiUrl);
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+    return `http://${siteName}.lvh.me:${url.port}`;
+  }
+  return `${url.protocol}//${siteName}.${url.hostname}`;
+}
+
+export async function runList(): Promise<void> {
+  const config = await readWioConfig();
+  if (!config.auth?.token) {
+    printError("You are not logged in. Run: wio login <user-tag>");
+    process.exit(1);
+  }
+
+  try {
+    const response = await fetchWithAuth(`${API_URL}/api/sites`);
+    if (!response.ok) {
+      printError(`Server error: ${response.status} ${response.statusText}`);
+      process.exit(1);
+    }
+    const { sites } = (await response.json()) as { sites: { name: string; created_at: string }[] };
+    if (sites.length === 0) {
+      printInfo("No projects found. Run: wio push to deploy one.");
+      return;
+    }
+    const rows = sites.map((site) => ({
+      name: site.name,
+      url: siteUrl(site.name, API_URL),
+      date: new Date(site.created_at).toLocaleDateString(),
+    }));
+    const nameWidth = Math.max(...rows.map((r) => r.name.length));
+    const urlWidth = Math.max(...rows.map((r) => r.url.length));
+
+    printInfo(`${c.blue("Your projects")} (${sites.length})`);
+    printInfo(`  ${"NAME".padEnd(nameWidth)}  ${"URL".padEnd(urlWidth)}  DEPLOYED`);
+    printInfo(`  ${"─".repeat(nameWidth)}  ${"─".repeat(urlWidth)}  ${"─".repeat(10)}`);
+    for (const row of rows) {
+      printInfo(`  ${row.name.padEnd(nameWidth)}  ${row.url.padEnd(urlWidth)}  ${c.dim(row.date)}`);
+    }
+  } catch (err) {
+    printError(describeError(err));
+    process.exit(1);
+  }
+}
+
 export async function runStatus(): Promise<void> {
   const cwd = process.cwd();
   const [hasConfig, hasIndexHtml, hasAgentsMd] = await Promise.all([

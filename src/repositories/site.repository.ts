@@ -16,6 +16,15 @@ export async function findSiteByName(name: string): Promise<Site | null> {
   return result[0] ?? null;
 }
 
+export async function findSitesByOwner(ownerId: number): Promise<Site[]> {
+  return sql<Site[]>`
+    SELECT *
+    FROM sites
+    WHERE owner_id = ${ownerId}
+    ORDER BY created_at DESC;
+  `;
+}
+
 export async function createSite(
   name: string,
   ownerId: number,

@@ -3,7 +3,7 @@ import { printError } from "./helpers/pretty_print";
 import { formatError } from "./helpers/errors.ts";
 import { wantsHelp } from "./helpers/utils";
 import { runLogin, runLogout } from "./commands/auth";
-import { runInit, runPush, runStatus } from "./commands/project";
+import { runInit, runList, runPush, runStatus } from "./commands/project";
 import { showHelp, showCommandHelp, runVersion } from "./commands/misc";
 
 async function runCommand(cmd: string, args: string[]): Promise<boolean> {
@@ -49,6 +49,10 @@ async function runCommand(cmd: string, args: string[]): Promise<boolean> {
       return true;
     }
     await runStatus();
+    return true;
+  }
+  if (cmd === "list") {
+    await runList();
     return true;
   }
   return false;
