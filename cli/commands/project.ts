@@ -14,18 +14,11 @@ import {
   type WioConfig,
 } from "../helpers/config";
 import { fetchWithAuth } from "../helpers/authentication";
-import {
-  exitOrReturn,
-  validateProjectName,
-  getBaseName,
-} from "../helpers/utils";
+import { validateProjectName, getBaseName } from "../helpers/utils";
 import { styledInput } from "../helpers/input";
 import { API_URL, MAX_ARCHIVE_SIZE } from "../helpers/constants";
 
-export async function runInit(
-  args: string[],
-  interactive: boolean,
-): Promise<void> {
+export async function runInit(args: string[]): Promise<void> {
   let projectName = args.find((a) => !a.startsWith("-"))?.trim() ?? "";
 
   if (!projectName) {
@@ -33,22 +26,19 @@ export async function runInit(
       projectName = await styledInput("", { message: "Project name" });
       if (!projectName) {
         printError("Error: project name is required");
-        exitOrReturn(1, interactive);
-        return;
+        process.exit(1);
       }
     } else {
-      printError("Error: project name is required (non-interactive mode)");
+      printError("Error: project name is required");
       printError("Usage: wio init <projectName>");
-      exitOrReturn(1, interactive);
-      return;
+      process.exit(1);
     }
   }
 
   const validationError = validateProjectName(projectName);
   if (validationError) {
     printError(`Error: ${validationError}`);
-    exitOrReturn(1, interactive);
-    return;
+    process.exit(1);
   }
 
   const cwd = process.cwd();
@@ -64,14 +54,12 @@ export async function runInit(
         printError(
           `Error: ${CONFIG_FILE_NAME} already exists in this directory`,
         );
-        exitOrReturn(1, interactive);
-        return;
+        process.exit(1);
       }
     } else {
       if (await exists(projectName)) {
         printError(`Project ${projectName} already exists`);
-        exitOrReturn(1, interactive);
-        return;
+        process.exit(1);
       }
       await mkdir(projectName);
     }
@@ -102,31 +90,28 @@ export async function runInit(
     } else {
       printError(describeError(err));
     }
-    exitOrReturn(1, interactive);
+    process.exit(1);
   }
 }
 
-export async function runPush(interactive: boolean): Promise<void> {
+export async function runPush(): Promise<void> {
   const cwd = process.cwd();
   let config;
   try {
     config = await readWioConfig();
   } catch (err) {
     printError(describeError(err));
-    exitOrReturn(1, interactive);
-    return;
+    process.exit(1);
   }
 
   if (!config.name) {
     printError(`No name found in ${CONFIG_FILE_NAME}`);
-    exitOrReturn(1, interactive);
-    return;
+    process.exit(1);
   }
 
   if (!config.auth?.token) {
     printError("You are not logged in. Run: wio login <user-tag>");
-    exitOrReturn(1, interactive);
-    return;
+    process.exit(1);
   }
 
   const projectName = config.name;
@@ -148,8 +133,7 @@ export async function runPush(interactive: boolean): Promise<void> {
     printError(
       `Archive exceeds the ${MAX_ARCHIVE_SIZE / 1024 / 1024} MB limit`,
     );
-    exitOrReturn(1, interactive);
-    return;
+    process.exit(1);
   }
 
   printInfo(`Sending to server...`);
@@ -166,8 +150,7 @@ export async function runPush(interactive: boolean): Promise<void> {
 
     if (!response.ok) {
       printError(`Server error: ${response.status} ${response.statusText}`);
-      exitOrReturn(1, interactive);
-      return;
+      process.exit(1);
     }
 
     const result = (await response.json()) as { url?: string };
@@ -176,8 +159,7 @@ export async function runPush(interactive: boolean): Promise<void> {
     printSuccess(`Push successful!${urlLine}`);
   } catch (err) {
     printError(describeError(err));
-    exitOrReturn(1, interactive);
-    return;
+    process.exit(1);
   }
 }
 

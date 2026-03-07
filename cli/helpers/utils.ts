@@ -27,11 +27,6 @@ export function getShortCwd(): string {
   return base ? `~/${base}` : "~";
 }
 
-export function exitOrReturn(code: number, interactive: boolean): never | void {
-  if (interactive) return;
-  process.exit(code);
-}
-
 export function validateProjectName(name: string): string | null {
   if (name === ".") return null;
   const trimmed = name.trim();
