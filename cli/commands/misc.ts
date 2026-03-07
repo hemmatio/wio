@@ -2,7 +2,7 @@ import { printInfo, c } from "../helpers/pretty_print";
 import { getVersion } from "../helpers/utils";
 import { stripAnsi, padRight } from "../helpers/display";
 
-export const COMMANDS = [
+const COMMANDS = [
   ["init [name]", "Create new project"],
   ["push", "Push to remote"],
   ["login <user-tag>", "Sign in"],

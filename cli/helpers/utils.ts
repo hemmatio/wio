@@ -17,16 +17,6 @@ export function getBaseName(path: string): string {
   return parts[parts.length - 1] ?? "";
 }
 
-export function getShortCwd(): string {
-  const cwd = process.cwd();
-  const home = process.env.HOME ?? "~";
-  if (home && cwd.startsWith(home)) {
-    return `~${cwd.slice(home.length)}`;
-  }
-  const base = getBaseName(cwd);
-  return base ? `~/${base}` : "~";
-}
-
 export function validateProjectName(name: string): string | null {
   if (name === ".") return null;
   const trimmed = name.trim();
