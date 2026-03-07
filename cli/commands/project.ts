@@ -153,9 +153,11 @@ export async function runPush(): Promise<void> {
       process.exit(1);
     }
 
-    const result = (await response.json()) as { url?: string };
+    const result = (await response.json()) as { site?: string };
     const urlLine =
-      typeof result.url === "string" ? `\n  Live at: ${result.url}` : "";
+      typeof result.site === "string"
+        ? `\n  Live at: https://${result.site}.wio.onl`
+        : "";
     printSuccess(`Push successful!${urlLine}`);
   } catch (err) {
     printError(describeError(err));
