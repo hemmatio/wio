@@ -193,7 +193,9 @@ export async function runList(): Promise<void> {
       printError(`Server error: ${response.status} ${response.statusText}`);
       process.exit(1);
     }
-    const { sites } = (await response.json()) as { sites: { name: string; created_at: string }[] };
+    const { sites } = (await response.json()) as {
+      sites: { name: string; created_at: string }[];
+    };
     if (sites.length === 0) {
       printInfo("No projects found. Run: wio push to deploy one.");
       return;
@@ -207,10 +209,16 @@ export async function runList(): Promise<void> {
     const urlWidth = Math.max(...rows.map((r) => r.url.length));
 
     printInfo(`${c.blue("Your projects")} (${sites.length})`);
-    printInfo(`  ${"NAME".padEnd(nameWidth)}  ${"URL".padEnd(urlWidth)}  DEPLOYED`);
-    printInfo(`  ${"─".repeat(nameWidth)}  ${"─".repeat(urlWidth)}  ${"─".repeat(10)}`);
+    printInfo(
+      `  ${"NAME".padEnd(nameWidth)}  ${"URL".padEnd(urlWidth)}  DEPLOYED`,
+    );
+    printInfo(
+      `  ${"─".repeat(nameWidth)}  ${"─".repeat(urlWidth)}  ${"─".repeat(10)}`,
+    );
     for (const row of rows) {
-      printInfo(`  ${row.name.padEnd(nameWidth)}  ${row.url.padEnd(urlWidth)}  ${c.dim(row.date)}`);
+      printInfo(
+        `  ${row.name.padEnd(nameWidth)}  ${row.url.padEnd(urlWidth)}  ${c.dim(row.date)}`,
+      );
     }
   } catch (err) {
     printError(describeError(err));

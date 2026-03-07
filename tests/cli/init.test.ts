@@ -15,7 +15,9 @@ describe("cli init", () => {
         YAML.stringify({ auth: { token: "test-token", tag: "test-user" } }),
       );
 
-      const cliEntry = fileURLToPath(new URL("../../cli/index.ts", import.meta.url));
+      const cliEntry = fileURLToPath(
+        new URL("../../cli/index.ts", import.meta.url),
+      );
       const result = Bun.spawnSync({
         cmd: [process.execPath, cliEntry, "init", "demo"],
         cwd: workspaceDir,
