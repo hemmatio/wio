@@ -19,7 +19,7 @@ import { styledInput } from "../helpers/input";
 import { API_URL, MAX_ARCHIVE_SIZE } from "../helpers/constants";
 
 export async function runInit(args: string[]): Promise<void> {
-  let projectName = args.find((a) => !a.startsWith("-"))?.trim() ?? "";
+  let projectName = args.find((a) => !a.startsWith("-")) ?? "";
 
   if (!projectName) {
     if (process.stdin.isTTY) {
