@@ -23,7 +23,8 @@ export async function readWioConfig(): Promise<WioConfig> {
   } catch (err) {
     const code = getErrnoCode(err);
     if (code === "ENOENT") return {};
-    if (code === "EACCES") throw new Error("Permission denied reading wio.yaml");
+    if (code === "EACCES")
+      throw new Error("Permission denied reading wio.yaml");
     throw err;
   }
 
