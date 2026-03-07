@@ -1,4 +1,5 @@
 import { printError, printInfo, c } from "../helpers/pretty_print";
+import { describeError } from "../helpers/errors";
 import { getVersion } from "../helpers/utils";
 import { stripAnsi, padRight } from "../helpers/display";
 
@@ -8,6 +9,7 @@ export const COMMANDS = [
   ["login <user-tag>", "Sign in"],
   ["logout", "Sign out"],
   ["status", "Show project + auth status"],
+  ["--interactive", "Run wio --interactive to start interactive shell"],
   ["version", "Show version"],
   ["ideas", "Sample project ideas"],
   ["help", "Show help"],
@@ -44,15 +46,24 @@ const COMMAND_USAGE: Record<string, string[]> = {
     "",
     "  Prints sample project ideas to inspire you.",
   ],
+  "--interactive": [
+    "Usage: wio --interactive",
+    "",
+    "  Run this from your terminal to start an interactive shell where",
+    "  you can run wio commands and shell commands. Requires a TTY.",
+  ],
   version: ["Usage: wio version", "", "  Prints the installed wio version."],
 };
 
 export async function showHelp() {
+  const commands = process.env.WIO_MINIMAL_COLOR
+    ? COMMANDS.filter(([cmd]) => !cmd?.startsWith("exit"))
+    : COMMANDS;
   const cmdWidth = Math.max(
-    ...COMMANDS.map(([cmd]) => stripAnsi(cmd ?? "").length),
+    ...commands.map(([cmd]) => stripAnsi(cmd ?? "").length),
   );
   printInfo("Commands:");
-  for (const [cmd, desc] of COMMANDS) {
+  for (const [cmd, desc] of commands) {
     const padded = padRight(c.blue(cmd ?? ""), cmdWidth);
     printInfo(`  ${padded}  ${desc ?? ""}`);
   }
@@ -112,27 +123,32 @@ export async function runShellCommand(line: string): Promise<boolean> {
     try {
       process.chdir(path);
     } catch (err) {
-      printError(`cd: ${(err as Error).message}`);
+      printError(`cd: ${describeError(err)}`);
     }
     return true;
   }
 
   const shell = process.env.SHELL ?? "/bin/sh";
-  const proc = Bun.spawn([shell, "-c", trimmed], {
-    stdio: ["inherit", "inherit", "pipe"],
-    cwd: process.cwd(),
-    env: { ...process.env, WIO_REPL: "1" },
-  });
-  const [exitCode, stderr] = await Promise.all([
-    proc.exited,
-    new Response(proc.stderr).text(),
-  ]);
-  if (exitCode === 127) {
-    return false;
+  try {
+    const proc = Bun.spawn([shell, "-c", trimmed], {
+      stdio: ["inherit", "inherit", "pipe"],
+      cwd: process.cwd(),
+      env: { ...process.env, WIO_REPL: "1" },
+    });
+    const [exitCode, stderr] = await Promise.all([
+      proc.exited,
+      new Response(proc.stderr).text(),
+    ]);
+    if (exitCode === 127) {
+      return false;
+    }
+    if (stderr) process.stderr.write(stderr);
+    if (exitCode !== 0) {
+      process.exitCode = exitCode;
+    }
+    return true;
+  } catch (err) {
+    printError(describeError(err));
+    return true;
   }
-  if (stderr) process.stderr.write(stderr);
-  if (exitCode !== 0) {
-    process.exitCode = exitCode;
-  }
-  return true;
 }

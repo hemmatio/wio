@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 import { printError, c } from "./helpers/pretty_print";
+import { formatError } from "./helpers/errors.ts";
 import { printLogo } from "./helpers/display";
 import { getShortCwd, wantsHelp } from "./helpers/utils";
 import { styledInput } from "./helpers/input";
@@ -38,7 +39,7 @@ async function runCommand(
     return true;
   }
   if (cmd === "logout") {
-    await runLogout();
+    await runLogout(interactive);
     return true;
   }
   if (cmd === "push") {
@@ -76,55 +77,55 @@ async function runCommand(
   return false;
 }
 
-const rawArgs = Bun.argv.slice(2);
-const command = rawArgs[0];
-const commandArgs = rawArgs.slice(1);
+async function main(): Promise<void> {
+  const rawArgs = Bun.argv.slice(2);
+  const command = rawArgs[0];
+  const commandArgs = rawArgs.slice(1);
 
-const REPL_LAUNCH_COMMANDS = new Set([
-  "help",
-  "--help",
-  "-h",
-  "init",
-  "push",
-  "login",
-  "logout",
-  "status",
-  "ideas",
-  "version",
-  "--version",
-  "-V",
-]);
-const isReplLaunchCommand =
-  rawArgs.length >= 1 && command && REPL_LAUNCH_COMMANDS.has(command);
-const isExitCommand =
-  rawArgs.length === 1 &&
-  (command === "exit" || command === "quit" || command === "q");
+  const willEnterReplLoop =
+    rawArgs.length >= 1 &&
+    command === "--interactive" &&
+    !wantsHelp(commandArgs) &&
+    process.stdin.isTTY;
+  if (!willEnterReplLoop) {
+    process.env.WIO_MINIMAL_COLOR = "1";
+  }
 
-if (isExitCommand) {
-  process.exit(0);
-}
+  const isExitCommand =
+    rawArgs.length === 1 &&
+    (command === "exit" || command === "quit" || command === "q");
 
-const isInsideWioRepl = process.env.WIO_REPL === "1";
+  if (isExitCommand) {
+    process.exit(0);
+  }
 
-if (isInsideWioRepl) {
-  if (rawArgs.length === 0) process.exit(0);
-  const handled = await runCommand(command!, commandArgs, false);
-  if (handled) process.exit(0);
-  printError(`Unknown command: ${command}`);
-  process.exit(1);
-}
+  const isInsideWioRepl = process.env.WIO_REPL === "1";
 
-if (rawArgs.length === 0 || (isReplLaunchCommand && process.stdin.isTTY)) {
-  await printLogo();
-  if (process.stdin.isTTY) {
-    if (isReplLaunchCommand) {
-      const typedLine = rawArgs.join(" ");
-      console.log(`wio ${getShortCwd()} > ${typedLine}`);
-      console.log();
-      await runCommand(command!, commandArgs, true);
-      console.log();
+  if (isInsideWioRepl) {
+    if (rawArgs.length === 0) process.exit(0);
+    const handled = await runCommand(command!, commandArgs, false);
+    if (handled) process.exit(0);
+    printError(`Unknown command: ${command}`);
+    process.exit(1);
+  }
+
+  if (rawArgs.length === 0) {
+    await showHelp();
+    process.exit(0);
+  }
+
+  if (command === "--interactive") {
+    if (wantsHelp(commandArgs)) {
+      await showCommandHelp("--interactive");
+      process.exit(0);
     }
-
+    if (!process.stdin.isTTY) {
+      printError(
+        "Interactive mode (--interactive) requires an interactive terminal.",
+      );
+      process.exit(1);
+    }
+    await printLogo();
     while (true) {
       let userInput: string;
       try {
@@ -132,7 +133,7 @@ if (rawArgs.length === 0 || (isReplLaunchCommand && process.stdin.isTTY)) {
           prefix: `wio ${c.dim(getShortCwd())} > `,
         });
       } catch (err) {
-        const msg = (err as Error).message ?? "";
+        const msg = formatError(err);
         if (
           msg.includes("SIGINT") ||
           msg.includes("ExitPromptError") ||
@@ -161,14 +162,18 @@ if (rawArgs.length === 0 || (isReplLaunchCommand && process.stdin.isTTY)) {
       console.log();
     }
   }
-  process.exit(0);
+
+  console.log();
+  const handled = await runCommand(command!, commandArgs, false);
+  console.log();
+  if (handled) process.exit(0);
+
+  printError(`Unknown command: ${command}`);
+  printError("Run 'wio help' for usage.");
+  process.exit(1);
 }
 
-console.log();
-const handled = await runCommand(command!, commandArgs, false);
-console.log();
-if (handled) process.exit(0);
-
-printError(`Unknown command: ${command}`);
-printError("Run 'wio help' for usage.");
-process.exit(1);
+main().catch((err) => {
+  printError(formatError(err));
+  process.exit(1);
+});

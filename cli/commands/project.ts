@@ -1,6 +1,13 @@
 import { exists, mkdir, readFile, writeFile } from "fs/promises";
+import { join } from "path";
 import { YAML } from "bun";
-import { printError, printInfo, printSuccess } from "../helpers/pretty_print";
+import {
+  printError,
+  printInfo,
+  printSuccess,
+  c,
+} from "../helpers/pretty_print";
+import { describeError, formatError, getErrnoCode } from "../helpers/errors";
 import {
   readWioConfig,
   CONFIG_FILE_NAME,
@@ -51,38 +58,65 @@ export async function runInit(
     ? getBaseName(cwd) || "project"
     : projectName;
 
-  if (useCurrentDir) {
-    if (await exists(`${cwd}/${CONFIG_FILE_NAME}`)) {
-      printError(`Error: ${CONFIG_FILE_NAME} already exists in this directory`);
-      exitOrReturn(1, interactive);
-      return;
+  try {
+    if (useCurrentDir) {
+      if (await exists(`${cwd}/${CONFIG_FILE_NAME}`)) {
+        printError(
+          `Error: ${CONFIG_FILE_NAME} already exists in this directory`,
+        );
+        exitOrReturn(1, interactive);
+        return;
+      }
+    } else {
+      if (await exists(projectName)) {
+        printError(`Project ${projectName} already exists`);
+        exitOrReturn(1, interactive);
+        return;
+      }
+      await mkdir(projectName);
     }
-  } else {
-    if (await exists(projectName)) {
-      printError(`Project ${projectName} already exists`);
-      exitOrReturn(1, interactive);
-      return;
+
+    const agents_md = await readFile(`${import.meta.dir}/../AGENTS.sample.md`);
+    await writeFile(`${targetDir}/AGENTS.md`, agents_md);
+
+    const config: WioConfig = { name: displayName };
+    await writeFile(
+      `${targetDir}/${CONFIG_FILE_NAME}`,
+      YAML.stringify(config, null, 2),
+    );
+
+    const projectPath = useCurrentDir ? cwd : join(cwd, projectName);
+    const cdHint = useCurrentDir
+      ? "You're already in this directory — start building."
+      : `Run: cd ${projectName} to navigate and start building.`;
+    printSuccess(
+      `Project ${displayName} initialized at ${projectPath}. ${cdHint}`,
+    );
+  } catch (err) {
+    const code = getErrnoCode(err);
+    const rawMsg = formatError(err);
+    if (code === "EACCES") {
+      printError("Permission denied. Cannot create project directory.");
+    } else if (code === "ENOENT" && rawMsg.includes("AGENTS.sample.md")) {
+      printError("Cannot find AGENTS.sample.md. Reinstall wio.");
+    } else {
+      printError(describeError(err));
     }
-    await mkdir(projectName);
+    exitOrReturn(1, interactive);
   }
-
-  const agents_md = await readFile(`${import.meta.dir}/../AGENTS.sample.md`);
-  await writeFile(`${targetDir}/AGENTS.md`, agents_md);
-
-  const config: WioConfig = { name: displayName };
-  await writeFile(
-    `${targetDir}/${CONFIG_FILE_NAME}`,
-    YAML.stringify(config, null, 2),
-  );
-
-  printSuccess(
-    `Project ${displayName} initialized successfully! Feel free to navigate to the project directory and start building.`,
-  );
 }
 
 export async function runPush(interactive: boolean): Promise<void> {
   const cwd = process.cwd();
-  const config = await readWioConfig();
+  let config;
+  try {
+    config = await readWioConfig();
+  } catch (err) {
+    printError(describeError(err));
+    exitOrReturn(1, interactive);
+    return;
+  }
+
   if (!config.name) {
     printError(`No name found in ${CONFIG_FILE_NAME}`);
     exitOrReturn(1, interactive);
@@ -141,7 +175,7 @@ export async function runPush(interactive: boolean): Promise<void> {
       typeof result.url === "string" ? `\n  Live at: ${result.url}` : "";
     printSuccess(`Push successful!${urlLine}`);
   } catch (err) {
-    printError(`Failed to connect to server: ${(err as Error).message}`);
+    printError(describeError(err));
     exitOrReturn(1, interactive);
     return;
   }
@@ -154,16 +188,28 @@ export async function runStatus(): Promise<void> {
     exists(`${cwd}/index.html`),
     exists(`${cwd}/AGENTS.md`),
   ]);
-  const config = await readWioConfig();
+  let config;
+  try {
+    config = await readWioConfig();
+  } catch (err) {
+    printInfo(`${c.blue("Project status")} — ${cwd}`);
+    printInfo(
+      `  ${hasConfig ? c.green("✓") : c.red("✗")} ${CONFIG_FILE_NAME} (invalid or unreadable)`,
+    );
+    printInfo(`  ${hasIndexHtml ? c.green("✓") : c.red("✗")} index.html`);
+    printInfo(`  ${hasAgentsMd ? c.green("✓") : c.red("✗")} AGENTS.md`);
+    printError(describeError(err));
+    return;
+  }
   const isLoggedIn = Boolean(config.auth?.token);
 
-  printInfo(`Project status — ${cwd}`);
+  printInfo(`${c.blue("Project status")} — ${cwd}`);
   printInfo(
-    `  ${hasConfig ? "✓" : "✗"} ${CONFIG_FILE_NAME}${hasConfig && config.name ? ` (${config.name})` : ""}`,
+    `  ${hasConfig ? c.green("✓") : c.red("✗")} ${CONFIG_FILE_NAME}${hasConfig && config.name ? ` (${config.name})` : ""}`,
   );
-  printInfo(`  ${hasIndexHtml ? "✓" : "✗"} index.html`);
-  printInfo(`  ${hasAgentsMd ? "✓" : "✗"} AGENTS.md`);
+  printInfo(`  ${hasIndexHtml ? c.green("✓") : c.red("✗")} index.html`);
+  printInfo(`  ${hasAgentsMd ? c.green("✓") : c.red("✗")} AGENTS.md`);
   printInfo(
-    `  ${isLoggedIn ? "✓" : "✗"} Logged in${isLoggedIn ? ` as ${config.auth?.tag ?? "?"}` : ""}`,
+    `  ${isLoggedIn ? c.green("✓") : c.red("✗")} Logged in${isLoggedIn ? ` as ${config.auth?.tag ?? "?"}` : ""}`,
   );
 }

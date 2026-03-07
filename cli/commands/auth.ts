@@ -1,4 +1,5 @@
 import { printError, printInfo, printSuccess } from "../helpers/pretty_print";
+import { describeError } from "../helpers/errors";
 import {
   readWioConfig,
   writeWioConfig,
@@ -19,6 +20,7 @@ export async function runLogin(
       if (!tag) {
         printError("Error: user tag is required");
         printInfo("Visit https://wio.onl/register to get a user tag.");
+        exitOrReturn(1, interactive);
         return;
       }
     } else {
@@ -30,38 +32,50 @@ export async function runLogin(
     }
   }
 
-  const response = await fetch(`${API_URL}/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ tag }),
-  });
+  try {
+    const response = await fetch(`${API_URL}/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tag }),
+    });
 
-  if (!response.ok) {
-    printError("Unauthorized: user tag not recognized");
-    printInfo("Visit https://wio.onl/register to get a user tag.");
+    if (!response.ok) {
+      printError("Unauthorized: user tag not recognized");
+      printInfo("Visit https://wio.onl/register to get a user tag.");
+      exitOrReturn(1, interactive);
+      return;
+    }
+
+    const body = (await response.json()) as { token?: string };
+    const config = await readWioConfig();
+    config.auth = {
+      ...(config.auth ?? {}),
+      token: body.token,
+      tag,
+    };
+    await writeWioConfig(config);
+    printSuccess(`Login successful. Token saved to ${CONFIG_FILE_NAME}.`);
+  } catch (err) {
+    printError(describeError(err));
     exitOrReturn(1, interactive);
     return;
   }
-
-  const body = (await response.json()) as { token?: string };
-  const config = await readWioConfig();
-  config.auth = {
-    ...(config.auth ?? {}),
-    token: body.token,
-    tag,
-  };
-  await writeWioConfig(config);
-  printSuccess(`Login successful. Token saved to ${CONFIG_FILE_NAME}.`);
 }
 
-export async function runLogout(): Promise<void> {
-  const config = await readWioConfig();
-  if (!config.auth?.token) {
-    printInfo("You are not logged in.");
+export async function runLogout(interactive: boolean): Promise<void> {
+  try {
+    const config = await readWioConfig();
+    if (!config.auth?.token) {
+      printInfo("You are not logged in.");
+      return;
+    }
+    const tag = config.auth.tag;
+    delete config.auth;
+    await writeWioConfig(config);
+    printSuccess(`Logged out${tag ? ` (${tag})` : ""}.`);
+  } catch (err) {
+    printError(describeError(err));
+    exitOrReturn(1, interactive);
     return;
   }
-  const tag = config.auth.tag;
-  delete config.auth;
-  await writeWioConfig(config);
-  printSuccess(`Logged out${tag ? ` (${tag})` : ""}.`);
 }
