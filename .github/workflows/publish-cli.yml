@@ -20,6 +20,10 @@ jobs:
         working-directory: ./cli
         run: bun install
 
+      - name: Build
+        working-directory: ./cli
+        run: bun run build
+
       - name: Publish to NPM
         working-directory: ./cli
         env:
