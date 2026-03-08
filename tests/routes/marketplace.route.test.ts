@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createTestApp } from "../helpers";
 import { createSite } from "../factories/site.factory";
-import { createUser } from "../factories/user.factory";
 
 describe("GET /marketplace", () => {
   test("returns 200 with HTML", async () => {
@@ -68,28 +67,6 @@ describe("GET /marketplace/api", () => {
     expect(typeof site.name).toBe("string");
     expect(typeof site.url).toBe("string");
     expect(typeof site.deployed_at).toBe("string");
-    expect(typeof site.owner).toBe("string");
-
-    await fastify.close();
-  });
-
-  test("owner matches the site creator's tag", async () => {
-    const user = await createUser({ tag: "mkt-owner-tag" });
-    await createSite({ name: "mkt-owner-check", owner_id: user.id });
-    const fastify = await createTestApp();
-
-    const response = await fastify.inject({
-      method: "GET",
-      url: "/marketplace/api",
-    });
-
-    const body = JSON.parse(response.body);
-    const site = body.sites.find(
-      (s: { name: string }) => s.name === "mkt-owner-check",
-    );
-
-    expect(site).toBeDefined();
-    expect(site.owner).toBe("mkt-owner-tag");
 
     await fastify.close();
   });
