@@ -203,7 +203,10 @@ describe("POST /marketplace/api/sites/:name/star", () => {
       url: "/marketplace/api/sites/mkt-star-visible/star",
     });
 
-    const res = await fastify.inject({ method: "GET", url: "/marketplace/api" });
+    const res = await fastify.inject({
+      method: "GET",
+      url: "/marketplace/api",
+    });
     const body = JSON.parse(res.body);
     const site = body.sites.find(
       (s: { name: string }) => s.name === "mkt-star-visible",
@@ -220,8 +223,14 @@ describe("DELETE /marketplace/api/sites/:name/star", () => {
     await createSite({ name: "mkt-star-dec" });
     const fastify = await createTestApp();
 
-    await fastify.inject({ method: "POST", url: "/marketplace/api/sites/mkt-star-dec/star" });
-    await fastify.inject({ method: "POST", url: "/marketplace/api/sites/mkt-star-dec/star" });
+    await fastify.inject({
+      method: "POST",
+      url: "/marketplace/api/sites/mkt-star-dec/star",
+    });
+    await fastify.inject({
+      method: "POST",
+      url: "/marketplace/api/sites/mkt-star-dec/star",
+    });
 
     const res = await fastify.inject({
       method: "DELETE",

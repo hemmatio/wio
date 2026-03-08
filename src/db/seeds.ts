@@ -4,16 +4,14 @@ import { getS3Path } from "../helpers/storage";
 
 const static_dir = `${import.meta.dir}/../static`;
 
-const users = [
-  { tag: "1234" },
-];
+const users = [{ tag: "1234" }];
 
 const sites = [
-  { name: "cat",           owner_tag: "1234", stars: 19 },
-  { name: "chat",          owner_tag: "1234", stars: 34 },
+  { name: "cat", owner_tag: "1234", stars: 19 },
+  { name: "chat", owner_tag: "1234", stars: 34 },
   { name: "cli_simulator", owner_tag: "1234", stars: 22 },
-  { name: "prompt_maker",  owner_tag: "1234", stars: 31 },
-  { name: "ai",            owner_tag: "1234", stars: 47 },
+  { name: "prompt_maker", owner_tag: "1234", stars: 31 },
+  { name: "ai", owner_tag: "1234", stars: 47 },
 ];
 
 const files = [
