@@ -21,12 +21,13 @@ export async function deleteSiteById(siteId: number): Promise<void> {
 }
 
 export async function findSitesByOwner(ownerId: number): Promise<Site[]> {
-  return sql<Site[]>`
+  const result = await sql<Site[]>`
     SELECT *
     FROM sites
     WHERE owner_id = ${ownerId}
-    ORDER BY created_at DESC;
-  `;
+    ORDER BY created_at DESC;`;
+
+  return result;
 }
 
 export async function createSite(

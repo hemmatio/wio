@@ -67,6 +67,11 @@ export async function runInit(args: string[]): Promise<void> {
     const agents_md = await readFile(`${import.meta.dir}/../AGENTS.sample.md`);
     await writeFile(`${targetDir}/AGENTS.md`, agents_md);
 
+    const index_html = await readFile(
+      `${import.meta.dir}/../index.sample.html`,
+    );
+    await writeFile(`${targetDir}/index.html`, index_html);
+
     // Preserve auth info if it exists in the current config
     const existingConfig = await readWioConfig();
     const config: WioConfig = {
@@ -90,8 +95,12 @@ export async function runInit(args: string[]): Promise<void> {
     const rawMsg = formatError(err);
     if (code === "EACCES") {
       printError("Permission denied. Cannot create project directory.");
-    } else if (code === "ENOENT" && rawMsg.includes("AGENTS.sample.md")) {
-      printError("Cannot find AGENTS.sample.md. Reinstall wio.");
+    } else if (
+      code === "ENOENT" &&
+      (rawMsg.includes("AGENTS.sample.md") ||
+        rawMsg.includes("index.sample.html"))
+    ) {
+      printError("Cannot find sample files. Reinstall wio.");
     } else {
       printError(describeError(err));
     }
@@ -153,12 +162,14 @@ export async function runPush(): Promise<void> {
       body: formData,
     });
 
+    const result = (await response.json()) as { site?: string; error?: string };
     if (!response.ok) {
-      printError(`Server error: ${response.status} ${response.statusText}`);
+      printError(
+        `Server error: ${response.status} ${result.error || response.statusText}`,
+      );
       process.exit(1);
     }
 
-    const result = (await response.json()) as { site?: string };
     const urlLine =
       typeof result.site === "string"
         ? `\n  Live at: https://${result.site}.wio.onl`
