@@ -183,8 +183,6 @@ export class RelationRepositoryImpl implements RelationRepository {
       const isWildcard =
         payload.select.length === 1 && payload.select[0] === "*";
 
-      console.log(rows)
-
       const records = rows.map((row: Record<string, unknown>) => {
         if (isWildcard) {
           row.data.id = row.id;
