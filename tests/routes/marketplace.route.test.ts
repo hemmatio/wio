@@ -49,7 +49,7 @@ describe("GET /marketplace/api", () => {
     await fastify.close();
   });
 
-  test("each site has name, url, and deployed_at fields", async () => {
+  test("each site has name, url, stars, and deployed_at fields", async () => {
     await createSite({ name: "mkt-shape-check" });
     const fastify = await createTestApp();
 
@@ -66,6 +66,7 @@ describe("GET /marketplace/api", () => {
     expect(site).toBeDefined();
     expect(typeof site.name).toBe("string");
     expect(typeof site.url).toBe("string");
+    expect(typeof site.stars).toBe("number");
     expect(typeof site.deployed_at).toBe("string");
 
     await fastify.close();
@@ -172,6 +173,77 @@ describe("GET /marketplace/api", () => {
     expect(names).toContain("mkt-multi-a");
     expect(names).toContain("mkt-multi-b");
     expect(names).toContain("mkt-multi-c");
+
+    await fastify.close();
+  });
+});
+
+describe("POST /marketplace/api/sites/:name/star", () => {
+  test("increments star count and returns new count", async () => {
+    await createSite({ name: "mkt-star-inc" });
+    const fastify = await createTestApp();
+
+    const res = await fastify.inject({
+      method: "POST",
+      url: "/marketplace/api/sites/mkt-star-inc/star",
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body).stars).toBe(1);
+
+    await fastify.close();
+  });
+
+  test("star count is reflected in GET /api response", async () => {
+    await createSite({ name: "mkt-star-visible" });
+    const fastify = await createTestApp();
+
+    await fastify.inject({
+      method: "POST",
+      url: "/marketplace/api/sites/mkt-star-visible/star",
+    });
+
+    const res = await fastify.inject({ method: "GET", url: "/marketplace/api" });
+    const body = JSON.parse(res.body);
+    const site = body.sites.find(
+      (s: { name: string }) => s.name === "mkt-star-visible",
+    );
+
+    expect(site.stars).toBe(1);
+
+    await fastify.close();
+  });
+});
+
+describe("DELETE /marketplace/api/sites/:name/star", () => {
+  test("decrements star count and returns new count", async () => {
+    await createSite({ name: "mkt-star-dec" });
+    const fastify = await createTestApp();
+
+    await fastify.inject({ method: "POST", url: "/marketplace/api/sites/mkt-star-dec/star" });
+    await fastify.inject({ method: "POST", url: "/marketplace/api/sites/mkt-star-dec/star" });
+
+    const res = await fastify.inject({
+      method: "DELETE",
+      url: "/marketplace/api/sites/mkt-star-dec/star",
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(JSON.parse(res.body).stars).toBe(1);
+
+    await fastify.close();
+  });
+
+  test("star count does not go below zero", async () => {
+    await createSite({ name: "mkt-star-floor" });
+    const fastify = await createTestApp();
+
+    const res = await fastify.inject({
+      method: "DELETE",
+      url: "/marketplace/api/sites/mkt-star-floor/star",
+    });
+
+    expect(JSON.parse(res.body).stars).toBe(0);
 
     await fastify.close();
   });

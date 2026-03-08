@@ -4,6 +4,7 @@ export interface Site {
   id: number;
   name: string;
   owner_id: number;
+  star_count: number;
   created_at: Date;
 }
 
@@ -41,8 +42,26 @@ export async function createSite(
 
 export async function getAllSites(): Promise<Site[]> {
   return await sql<Site[]>`
-    SELECT id, name, owner_id, created_at
+    SELECT id, name, owner_id, star_count, created_at
     FROM sites
     ORDER BY created_at DESC;
   `;
+}
+
+export async function incrementStarCount(name: string): Promise<number> {
+  const result = await sql<{ star_count: number }[]>`
+    UPDATE sites SET star_count = star_count + 1
+    WHERE name = ${name}
+    RETURNING star_count;
+  `;
+  return result[0]?.star_count ?? 0;
+}
+
+export async function decrementStarCount(name: string): Promise<number> {
+  const result = await sql<{ star_count: number }[]>`
+    UPDATE sites SET star_count = GREATEST(star_count - 1, 0)
+    WHERE name = ${name}
+    RETURNING star_count;
+  `;
+  return result[0]?.star_count ?? 0;
 }

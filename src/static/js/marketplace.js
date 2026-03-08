@@ -68,6 +68,20 @@ const GITHUB_URL =
 })();
 
 (async function loadMarketplace() {
+  const STAR_KEY = "wio-starred";
+
+  function getStarred() {
+    try {
+      return JSON.parse(localStorage.getItem(STAR_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function setStarred(map) {
+    localStorage.setItem(STAR_KEY, JSON.stringify(map));
+  }
+
   const grid = document.getElementById("marketplace-grid");
   if (!grid) return;
   try {
@@ -78,6 +92,7 @@ const GITHUB_URL =
         '<p class="marketplace-empty">No sites deployed yet.</p>';
       return;
     }
+    const starred = getStarred();
     grid.innerHTML = sites
       .map(
         (site) => `
@@ -89,10 +104,46 @@ const GITHUB_URL =
           <span class="marketplace-card-name">${site.name}</span>
         </div>
         <p class="marketplace-card-url">${site.url}</p>
-        <p class="marketplace-card-date">Deployed ${new Date(site.deployed_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</p>
+        <div class="marketplace-card-footer">
+          <span class="marketplace-card-date">Deployed ${new Date(site.deployed_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</span>
+          <button class="marketplace-card-star${starred[site.name] ? " starred" : ""}" data-site="${site.name}" aria-label="Star ${site.name}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span class="marketplace-card-star-count">${site.stars}</span>
+          </button>
+        </div>
       </a>`,
       )
       .join("");
+
+    grid.querySelectorAll(".marketplace-card-star").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const name = btn.dataset.site;
+        const map = getStarred();
+        const isStarred = !!map[name];
+        const countEl = btn.querySelector(".marketplace-card-star-count");
+        const current = parseInt(countEl.textContent, 10);
+
+        countEl.textContent = isStarred ? current - 1 : current + 1;
+        btn.classList.toggle("starred", !isStarred);
+        if (isStarred) delete map[name];
+        else map[name] = true;
+        setStarred(map);
+
+        try {
+          await fetch(`/marketplace/api/sites/${name}/star`, {
+            method: isStarred ? "DELETE" : "POST",
+          });
+        } catch {
+          countEl.textContent = current;
+          btn.classList.toggle("starred", isStarred);
+          if (isStarred) map[name] = true;
+          else delete map[name];
+          setStarred(map);
+        }
+      });
+    });
   } catch {
     // network or parse errors are silently ignored on the client
   }

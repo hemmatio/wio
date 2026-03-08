@@ -40,9 +40,13 @@ async function createSites() {
       id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
       name VARCHAR(32) NOT NULL UNIQUE,
       owner_id INTEGER NOT NULL,
+      star_count INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
     );
+  `;
+  await sql`
+    ALTER TABLE sites ADD COLUMN IF NOT EXISTS star_count INTEGER NOT NULL DEFAULT 0;
   `;
 }
 

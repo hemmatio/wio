@@ -122,10 +122,43 @@
   margin-bottom: auto;
 }
 
+.marketplace-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
 .marketplace-card-date {
   font-size: 11px;
   color: var(--light);
-  margin-top: 16px;
+}
+
+.marketplace-card-star {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: color var(--transition-fast);
+}
+
+.marketplace-card-star:hover {
+  color: var(--text);
+}
+
+.marketplace-card-star.starred {
+  color: var(--accent);
+}
+
+.marketplace-card-star.starred svg {
+  fill: currentColor;
 }
 
 /* ---- Empty state ---- */

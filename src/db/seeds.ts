@@ -5,32 +5,15 @@ import { getS3Path } from "../helpers/storage";
 const static_dir = `${import.meta.dir}/../static`;
 
 const users = [
-  {
-    tag: "1234",
-  },
+  { tag: "1234" },
 ];
 
 const sites = [
-  {
-    name: "cat",
-    owner_tag: "1234",
-  },
-  {
-    name: "chat",
-    owner_tag: "1234",
-  },
-  {
-    name: "cli_simulator",
-    owner_tag: "1234",
-  },
-  {
-    name: "prompt_maker",
-    owner_tag: "1234",
-  },
-  {
-    name: "ai",
-    owner_tag: "1234",
-  },
+  { name: "cat",           owner_tag: "1234", stars: 19 },
+  { name: "chat",          owner_tag: "1234", stars: 34 },
+  { name: "cli_simulator", owner_tag: "1234", stars: 22 },
+  { name: "prompt_maker",  owner_tag: "1234", stars: 31 },
+  { name: "ai",            owner_tag: "1234", stars: 47 },
 ];
 
 const files = [
@@ -149,8 +132,10 @@ async function seedSites() {
     }
 
     await sql`
-      INSERT INTO sites (name, owner_id) VALUES (${site.name}, ${owner.id})
+      INSERT INTO sites (name, owner_id, star_count) VALUES (${site.name}, ${owner.id}, ${site.stars})
       ON CONFLICT (name) DO NOTHING;`;
+    await sql`
+      UPDATE sites SET star_count = ${site.stars} WHERE name = ${site.name} AND star_count = 0;`;
   }
 }
 
