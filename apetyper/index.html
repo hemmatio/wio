@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>apetyper</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #1e1e2e;
+      --bg-surface: #282840;
+      --text: #cdd6f4;
+      --text-dim: #585b70;
+      --accent: #f9e2af;
+      --correct: #a6e3a1;
+      --error: #f38ba8;
+      --caret: #f9e2af;
+      --banner-bg: #f9e2af;
+      --banner-text: #1e1e2e;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      max-width: 900px;
+      padding: 40px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    nav {
+      display: flex;
+      gap: 20px;
+    }
+
+    nav button {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    nav button:hover, nav button.active {
+      color: var(--accent);
+    }
+
+    main {
+      width: 100%;
+      max-width: 900px;
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Typing test config bar */
+    .config-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .config-bar button {
+      background: var(--bg-surface);
+      border: 1px solid transparent;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .config-bar button:hover { color: var(--text); }
+    .config-bar button.active {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .config-bar .separator {
+      width: 1px;
+      height: 24px;
+      background: var(--text-dim);
+      opacity: 0.3;
+    }
+
+    /* Theme input */
+    .theme-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-input-wrap input {
+      background: var(--bg-surface);
+      border: 1px solid var(--text-dim);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      width: 180px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .theme-input-wrap input:focus { border-color: var(--accent); }
+
+    .theme-input-wrap button {
+      background: var(--accent);
+      color: var(--banner-text);
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .theme-input-wrap button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Word display */
+    .word-display {
+      font-size: 22px;
+      line-height: 1.8;
+      max-width: 800px;
+      text-align: center;
+      position: relative;
+      user-select: none;
+      min-height: 120px;
+      margin-bottom: 10px;
+    }
+
+    .word {
+      display: inline-block;
+      margin: 0 6px;
+    }
+
+    .word .char {
+      position: relative;
+      transition: color 0.05s;
+    }
+
+    .word .char.correct { color: var(--correct); }
+    .word .char.incorrect { color: var(--error); }
+    .word .char.extra { color: var(--error); opacity: 0.6; }
+    .word .char.pending { color: var(--text-dim); }
+
+    .word .char.caret::before {
+      content: '';
+      position: absolute;
+      left: -1px;
+      top: 2px;
+      width: 2px;
+      height: 1.1em;
+      background: var(--caret);
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    /* Hidden input */
+    .typing-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 40px;
+      margin-top: 20px;
+      font-size: 14px;
+      color: var(--text-dim);
+    }
+
+    .stats-bar .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stats-bar .stat-label {
+      font-size: 12px;
+    }
+
+    /* Results screen */
+    .results {
+      text-align: center;
+    }
+
+    .results h2 {
+      color: var(--accent);
+      font-size: 18px;
+      margin-bottom: 30px;
+    }
+
+    .results .big-stat {
+      font-size: 64px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .results .big-label {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 20px;
+    }
+
+    .results .sub-stats {
+      display: flex;
+      gap: 40px;
+      justify-content: center;
+      margin: 20px 0 30px;
+    }
+
+    .results .sub-stats .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .results .sub-stats .stat-label {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .results button {
+      background: var(--accent);
+      color: var(--banner-text);
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    /* Leaderboard */
+    .leaderboard {
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .leaderboard h2 {
+      color: var(--accent);
+      font-size: 18px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .leaderboard table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .leaderboard th {
+      color: var(--text-dim);
+      font-size: 12px;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--bg-surface);
+    }
+
+    .leaderboard td {
+      padding: 10px 12px;
+      font-size: 14px;
+      border-bottom: 1px solid var(--bg-surface);
+    }
+
+    .leaderboard tr td:first-child {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .leaderboard .empty {
+      text-align: center;
+      color: var(--text-dim);
+      padding: 40px;
+    }
+
+    /* Banner notification */
+    .race-banner {
+      position: fixed;
+      top: -80px;
+      left: 0;
+      width: 100%;
+      background: var(--banner-bg);
+      color: var(--banner-text);
+      text-align: center;
+      padding: 16px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      z-index: 1000;
+      transition: top 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .race-banner.visible { top: 0; }
+
+    .race-banner .banner-wpm {
+      font-size: 22px;
+      display: inline;
+    }
+
+    /* Focus prompt */
+    .focus-prompt {
+      color: var(--text-dim);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 40px;
+    }
+
+    /* Loading */
+    .loading {
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading::before {
+      content: '';
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--text-dim);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .name-prompt {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .name-prompt label {
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+
+    .name-prompt input {
+      background: var(--bg-surface);
+      border: 1px solid var(--text-dim);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      width: 250px;
+      outline: none;
+      text-align: center;
+    }
+
+    .name-prompt input:focus { border-color: var(--accent); }
+
+    .name-prompt button {
+      background: var(--accent);
+      color: var(--banner-text);
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      padding: 10px 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" id="logoBtn">apetyper</div>
+    <nav>
+      <button class="active" id="navType">type</button>
+      <button id="navLeaderboard">leaderboard</button>
+    </nav>
+  </header>
+
+  <main id="app"></main>
+
+  <div class="race-banner" id="raceBanner"></div>
+
+  <input class="typing-input" id="typingInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+
+  <script type="module">
+    import wio from "/wio.js";
+
+    const COMMON_WORDS = [
+      "the","be","to","of","and","a","in","that","have","i","it","for","not","on",
+      "with","he","as","you","do","at","this","but","his","by","from","they","we",
+      "say","her","she","or","an","will","my","one","all","would","there","their",
+      "what","so","up","out","if","about","who","get","which","go","me","when",
+      "make","can","like","time","no","just","him","know","take","people","into",
+      "year","your","good","some","could","them","see","other","than","then","now",
+      "look","only","come","its","over","think","also","back","after","use","two",
+      "how","our","work","first","well","way","even","new","want","because","any",
+      "these","give","day","most","us","great","between","need","large","often",
+      "hand","high","place","hold","free","real","life","few","north","open","seem",
+      "together","next","white","children","begin","got","walk","example","ease",
+      "paper","group","always","music","those","both","mark","book","letter","until",
+      "mile","river","car","feet","care","second","enough","plain","girl","usual",
+      "young","ready","above","ever","red","list","though","feel","talk","bird",
+      "soon","body","dog","family","direct","pose","leave","song","measure","door",
+      "product","black","short","numeral","class","wind","question","happen",
+      "complete","ship","area","half","rock","order","fire","south","problem",
+      "piece","told","knew","pass","since","top","whole","king","space","heard",
+      "best","hour","better","true","during","hundred","five","remember","step",
+      "early","left","right","might","close","long","light","story","point","start"
+    ];
+
+    const WORD_COUNTS = [15, 30, 60];
+    const TIME_OPTIONS = [15, 30, 60];
+
+    let state = {
+      view: "type",
+      mode: "words",
+      wordCount: 30,
+      timeLimit: 30,
+      wordSource: "common",
+      themeWords: null,
+      words: [],
+      typed: [],
+      currentWordIndex: 0,
+      currentCharIndex: 0,
+      startTime: null,
+      endTime: null,
+      timerInterval: null,
+      timeLeft: 0,
+      finished: false,
+      focused: false,
+      playerName: localStorage.getItem("apetyper_name") || "",
+      generatingTheme: false,
+    };
+
+    const app = document.getElementById("app");
+    const typingInput = document.getElementById("typingInput");
+    const raceBanner = document.getElementById("raceBanner");
+
+    // Nav
+    document.getElementById("navType").addEventListener("click", () => {
+      state.view = "type";
+      updateNav();
+      resetTest();
+    });
+    document.getElementById("navLeaderboard").addEventListener("click", () => {
+      state.view = "leaderboard";
+      updateNav();
+      renderLeaderboard();
+    });
+    document.getElementById("logoBtn").addEventListener("click", () => {
+      state.view = "type";
+      updateNav();
+      resetTest();
+    });
+
+    function updateNav() {
+      document.getElementById("navType").classList.toggle("active", state.view === "type");
+      document.getElementById("navLeaderboard").classList.toggle("active", state.view === "leaderboard");
+    }
+
+    // Word generation
+    function pickWords(count) {
+      const source = state.wordSource === "theme" && state.themeWords
+        ? state.themeWords
+        : COMMON_WORDS;
+      const words = [];
+      for (let i = 0; i < count; i++) {
+        words.push(source[Math.floor(Math.random() * source.length)]);
+      }
+      return words;
+    }
+
+    async function generateThemeWords(theme) {
+      state.generatingTheme = true;
+      render();
+      const prompt = `Generate exactly 80 single words related to the theme "${theme}". Return ONLY the words separated by spaces, no numbering, no punctuation, no explanation. All lowercase. Words should be common enough to type quickly.`;
+      const response = await wio.ask(prompt);
+      const words = response.trim().split(/\s+/).filter(w => /^[a-z]+$/.test(w));
+      state.generatingTheme = false;
+      if (words.length >= 10) {
+        state.themeWords = words;
+        state.wordSource = "theme";
+      }
+      resetTest();
+    }
+
+    // Test management
+    function resetTest() {
+      clearInterval(state.timerInterval);
+      const count = state.mode === "words" ? state.wordCount : 80;
+      state.words = pickWords(count);
+      state.typed = state.words.map(() => "");
+      state.currentWordIndex = 0;
+      state.currentCharIndex = 0;
+      state.startTime = null;
+      state.endTime = null;
+      state.timeLeft = state.mode === "time" ? state.timeLimit : 0;
+      state.finished = false;
+      state.focused = false;
+      typingInput.value = "";
+      render();
+    }
+
+    function startTimer() {
+      if (state.mode !== "time") return;
+      state.timerInterval = setInterval(() => {
+        state.timeLeft--;
+        renderStats();
+        if (state.timeLeft <= 0) {
+          finishTest();
+        }
+      }, 1000);
+    }
+
+    function finishTest() {
+      clearInterval(state.timerInterval);
+      state.endTime = Date.now();
+      state.finished = true;
+
+      const stats = calcStats();
+
+      if (state.playerName) {
+        submitScore(stats);
+      }
+
+      render();
+    }
+
+    function calcStats() {
+      let correctChars = 0;
+      let incorrectChars = 0;
+      let wordsCompleted = 0;
+
+      const limit = state.mode === "time" ? state.words.length : state.wordCount;
+      for (let i = 0; i < limit && i < state.words.length; i++) {
+        const word = state.words[i];
+        const typed = state.typed[i] || "";
+        if (i > state.currentWordIndex) break;
+        if (i < state.currentWordIndex || state.finished) {
+          for (let j = 0; j < Math.max(word.length, typed.length); j++) {
+            if (j < word.length && j < typed.length && word[j] === typed[j]) {
+              correctChars++;
+            } else if (j < typed.length) {
+              incorrectChars++;
+            }
+          }
+          if (typed === word) wordsCompleted++;
+        }
+      }
+
+      const elapsed = state.endTime
+        ? (state.endTime - state.startTime) / 1000
+        : state.mode === "time"
+          ? state.timeLimit - state.timeLeft
+          : (Date.now() - (state.startTime || Date.now())) / 1000;
+
+      const minutes = elapsed / 60 || 1/60;
+      const wpm = Math.round((correctChars / 5) / minutes);
+      const accuracy = correctChars + incorrectChars > 0
+        ? Math.round((correctChars / (correctChars + incorrectChars)) * 100)
+        : 100;
+
+      return { wpm, accuracy, correctChars, incorrectChars, elapsed: Math.round(elapsed) };
+    }
+
+    // Score submission
+    async function submitScore(stats) {
+      const scores = wio.useRelation("scores");
+      await scores.insert({
+        name: state.playerName,
+        wpm: stats.wpm,
+        accuracy: stats.accuracy,
+        mode: state.mode === "words" ? `${state.wordCount} words` : `${state.timeLimit}s`,
+        theme: state.wordSource === "theme" ? "custom" : "common",
+      }).execute();
+
+      wio.ws.emit("race-complete", {
+        name: state.playerName,
+        wpm: stats.wpm,
+        accuracy: stats.accuracy,
+      });
+
+      await wio.playSound("pop");
+    }
+
+    // Banner system
+    wio.ws.on("race-complete", (data) => {
+      showBanner(`${data.name} just finished a race — ${data.wpm} WPM (${data.accuracy}% acc)`);
+    });
+
+    function showBanner(text) {
+      raceBanner.textContent = text;
+      raceBanner.classList.add("visible");
+      setTimeout(() => raceBanner.classList.remove("visible"), 4000);
+    }
+
+    wio.ws.onConnect(() => {
+      showBanner("connected to the jungle");
+    });
+
+    // Input handling
+    typingInput.addEventListener("input", (e) => {
+      if (state.finished) return;
+
+      if (!state.startTime) {
+        state.startTime = Date.now();
+        if (state.mode === "time") startTimer();
+      }
+
+      const val = typingInput.value;
+
+      if (val.endsWith(" ")) {
+        // Move to next word
+        state.typed[state.currentWordIndex] = val.slice(0, -1);
+        state.currentWordIndex++;
+        state.currentCharIndex = 0;
+        typingInput.value = "";
+
+        if (state.mode === "words" && state.currentWordIndex >= state.wordCount) {
+          finishTest();
+          return;
+        }
+
+        if (state.currentWordIndex >= state.words.length) {
+          finishTest();
+          return;
+        }
+      } else {
+        state.typed[state.currentWordIndex] = val;
+        state.currentCharIndex = val.length;
+
+        // Auto-finish on last word when fully typed
+        const isLastWord = state.mode === "words"
+          ? state.currentWordIndex === state.wordCount - 1
+          : state.currentWordIndex === state.words.length - 1;
+        if (isLastWord) {
+          const targetWord = state.words[state.currentWordIndex];
+          if (val.length >= targetWord.length) {
+            finishTest();
+            return;
+          }
+        }
+      }
+
+      renderWords();
+      renderStats();
+    });
+
+    typingInput.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        resetTest();
+        return;
+      }
+      if (e.key === "Backspace" && typingInput.value === "" && state.currentWordIndex > 0) {
+        e.preventDefault();
+        state.currentWordIndex--;
+        typingInput.value = state.typed[state.currentWordIndex] || "";
+        state.currentCharIndex = typingInput.value.length;
+        renderWords();
+      }
+    });
+
+    typingInput.addEventListener("focus", () => {
+      state.focused = true;
+      renderWords();
+    });
+
+    typingInput.addEventListener("blur", () => {
+      state.focused = false;
+      renderWords();
+    });
+
+    // Rendering
+    function render() {
+      if (state.view === "leaderboard") {
+        renderLeaderboard();
+        return;
+      }
+
+      if (!state.playerName) {
+        renderNamePrompt();
+        return;
+      }
+
+      if (state.finished) {
+        renderResults();
+        return;
+      }
+
+      if (state.generatingTheme) {
+        app.innerHTML = `<div class="loading">generating words from theme...</div>`;
+        return;
+      }
+
+      renderTypingView();
+    }
+
+    function renderNamePrompt() {
+      app.innerHTML = `
+        <div class="name-prompt">
+          <label>enter your ape name to start</label>
+          <input id="nameInput" placeholder="ape name" maxlength="20" />
+          <button id="nameSubmit">start typing</button>
+        </div>
+      `;
+      const input = document.getElementById("nameInput");
+      const btn = document.getElementById("nameSubmit");
+      input.focus();
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") btn.click();
+      });
+      btn.addEventListener("click", () => {
+        const name = input.value.trim();
+        if (name) {
+          state.playerName = name;
+          localStorage.setItem("apetyper_name", name);
+          resetTest();
+        }
+      });
+    }
+
+    function renderTypingView() {
+      let configHtml = `<div class="config-bar">`;
+
+      // Mode toggle
+      configHtml += `<button class="${state.mode === 'words' ? 'active' : ''}" data-action="mode-words">words</button>`;
+      configHtml += `<button class="${state.mode === 'time' ? 'active' : ''}" data-action="mode-time">time</button>`;
+      configHtml += `<div class="separator"></div>`;
+
+      if (state.mode === "words") {
+        WORD_COUNTS.forEach(c => {
+          configHtml += `<button class="${state.wordCount === c ? 'active' : ''}" data-action="wc-${c}">${c}</button>`;
+        });
+      } else {
+        TIME_OPTIONS.forEach(t => {
+          configHtml += `<button class="${state.timeLimit === t ? 'active' : ''}" data-action="time-${t}">${t}s</button>`;
+        });
+      }
+
+      configHtml += `<div class="separator"></div>`;
+      configHtml += `<button class="${state.wordSource === 'common' ? 'active' : ''}" data-action="source-common">common</button>`;
+      configHtml += `<button class="${state.wordSource === 'theme' ? 'active' : ''}" data-action="source-theme">theme</button>`;
+
+      if (state.wordSource === "theme" || !state.themeWords) {
+        configHtml += `
+          <div class="theme-input-wrap">
+            <input id="themeInput" placeholder="enter theme..." />
+            <button id="themeGenerate">generate</button>
+          </div>`;
+      }
+
+      configHtml += `</div>`;
+
+      let html = configHtml;
+      html += `<div class="word-display" id="wordDisplay"></div>`;
+      html += `<div class="stats-bar" id="statsBar"></div>`;
+
+      if (!state.focused && !state.startTime) {
+        html += `<div class="focus-prompt" id="focusPrompt">click here or start typing to focus</div>`;
+      }
+
+      app.innerHTML = html;
+
+      renderWords();
+      renderStats();
+
+      // Config bar events
+      app.querySelectorAll(".config-bar button[data-action]").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          const action = e.target.dataset.action;
+          if (action === "mode-words") { state.mode = "words"; resetTest(); }
+          else if (action === "mode-time") { state.mode = "time"; resetTest(); }
+          else if (action.startsWith("wc-")) { state.wordCount = parseInt(action.split("-")[1]); resetTest(); }
+          else if (action.startsWith("time-")) { state.timeLimit = parseInt(action.split("-")[1]); resetTest(); }
+          else if (action === "source-common") { state.wordSource = "common"; resetTest(); }
+          else if (action === "source-theme") {
+            if (state.themeWords) { state.wordSource = "theme"; resetTest(); }
+          }
+        });
+      });
+
+      const themeGen = document.getElementById("themeGenerate");
+      const themeInput = document.getElementById("themeInput");
+      if (themeGen && themeInput) {
+        themeGen.addEventListener("click", () => {
+          const theme = themeInput.value.trim();
+          if (theme) generateThemeWords(theme);
+        });
+        themeInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const theme = themeInput.value.trim();
+            if (theme) generateThemeWords(theme);
+          }
+          e.stopPropagation();
+        });
+        themeInput.addEventListener("input", (e) => e.stopPropagation());
+      }
+
+      const focusPrompt = document.getElementById("focusPrompt");
+      if (focusPrompt) {
+        focusPrompt.addEventListener("click", () => typingInput.focus());
+      }
+
+      // Auto-focus the typing input unless interacting with theme input
+      if (!document.activeElement || document.activeElement.id !== "themeInput") {
+        typingInput.focus();
+      }
+    }
+
+    function renderWords() {
+      const display = document.getElementById("wordDisplay");
+      if (!display) return;
+
+      const limit = state.mode === "words" ? state.wordCount : state.words.length;
+      let html = "";
+
+      for (let w = 0; w < limit && w < state.words.length; w++) {
+        const word = state.words[w];
+        const typed = state.typed[w] || "";
+        let wordHtml = "";
+
+        for (let c = 0; c < Math.max(word.length, typed.length); c++) {
+          const isCurrentWord = w === state.currentWordIndex;
+          const showCaret = isCurrentWord && c === state.currentCharIndex && state.focused;
+
+          if (c < word.length) {
+            let cls = "pending";
+            if (c < typed.length) {
+              cls = typed[c] === word[c] ? "correct" : "incorrect";
+            }
+            if (showCaret) cls += " caret";
+            wordHtml += `<span class="char ${cls}">${word[c]}</span>`;
+          } else if (c < typed.length) {
+            wordHtml += `<span class="char extra">${typed[c]}</span>`;
+          }
+        }
+
+        // Caret at end of word if needed
+        if (w === state.currentWordIndex && state.currentCharIndex >= Math.max(word.length, typed.length) && state.focused) {
+          wordHtml += `<span class="char caret"> </span>`;
+        }
+
+        html += `<span class="word">${wordHtml}</span>`;
+      }
+
+      display.innerHTML = html;
+    }
+
+    function renderStats() {
+      const bar = document.getElementById("statsBar");
+      if (!bar) return;
+
+      if (!state.startTime) {
+        if (state.mode === "time") {
+          bar.innerHTML = `
+            <div><div class="stat-value">${state.timeLimit}</div><div class="stat-label">seconds</div></div>
+            <div><div class="stat-value">0</div><div class="stat-label">wpm</div></div>
+          `;
+        } else {
+          bar.innerHTML = `
+            <div><div class="stat-value">${state.wordCount}</div><div class="stat-label">words</div></div>
+            <div><div class="stat-value">0</div><div class="stat-label">wpm</div></div>
+          `;
+        }
+        return;
+      }
+
+      const stats = calcStats();
+
+      if (state.mode === "time") {
+        bar.innerHTML = `
+          <div><div class="stat-value">${state.timeLeft}</div><div class="stat-label">seconds</div></div>
+          <div><div class="stat-value">${stats.wpm}</div><div class="stat-label">wpm</div></div>
+          <div><div class="stat-value">${stats.accuracy}%</div><div class="stat-label">accuracy</div></div>
+        `;
+      } else {
+        bar.innerHTML = `
+          <div><div class="stat-value">${state.currentWordIndex}/${state.wordCount}</div><div class="stat-label">words</div></div>
+          <div><div class="stat-value">${stats.wpm}</div><div class="stat-label">wpm</div></div>
+          <div><div class="stat-value">${stats.accuracy}%</div><div class="stat-label">accuracy</div></div>
+        `;
+      }
+    }
+
+    function renderResults() {
+      const stats = calcStats();
+      app.innerHTML = `
+        <div class="results">
+          <h2>race complete</h2>
+          <div class="big-stat">${stats.wpm}</div>
+          <div class="big-label">words per minute</div>
+          <div class="sub-stats">
+            <div><div class="stat-value">${stats.accuracy}%</div><div class="stat-label">accuracy</div></div>
+            <div><div class="stat-value">${stats.correctChars}</div><div class="stat-label">correct</div></div>
+            <div><div class="stat-value">${stats.incorrectChars}</div><div class="stat-label">errors</div></div>
+            <div><div class="stat-value">${stats.elapsed}s</div><div class="stat-label">time</div></div>
+          </div>
+          <button id="retryBtn">try again (tab)</button>
+        </div>
+      `;
+      document.getElementById("retryBtn").addEventListener("click", resetTest);
+      document.addEventListener("keydown", function retryKey(e) {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          document.removeEventListener("keydown", retryKey);
+          resetTest();
+        }
+      });
+    }
+
+    async function renderLeaderboard() {
+      app.innerHTML = `<div class="leaderboard"><h2>leaderboard</h2><div class="loading">loading scores...</div></div>`;
+
+      const scores = wio.useRelation("scores");
+      const rows = await scores
+        .select("*")
+        .execute();
+
+      rows.sort((a, b) => parseInt(b.wpm) - parseInt(a.wpm));
+      rows.splice(25);
+
+      let html = `<div class="leaderboard"><h2>leaderboard — top apes</h2>`;
+
+      if (rows.length === 0) {
+        html += `<div class="empty">no scores yet — be the first ape</div>`;
+      } else {
+        html += `<table>
+          <tr><th>#</th><th>name</th><th>wpm</th><th>accuracy</th><th>mode</th></tr>`;
+        rows.forEach((row, i) => {
+          html += `<tr>
+            <td>${i + 1}</td>
+            <td>${row.name}</td>
+            <td>${row.wpm}</td>
+            <td>${row.accuracy}%</td>
+            <td>${row.mode}</td>
+          </tr>`;
+        });
+        html += `</table>`;
+      }
+
+      html += `</div>`;
+      app.innerHTML = html;
+    }
+
+    // Global keyboard shortcut
+    document.addEventListener("keydown", (e) => {
+      if (state.view !== "type" || state.finished || state.generatingTheme) return;
+      if (!state.playerName) return;
+      if (document.activeElement && document.activeElement.id === "themeInput") return;
+      if (document.activeElement && document.activeElement.id === "nameInput") return;
+      if (e.key.length === 1 || e.key === "Backspace") {
+        typingInput.focus();
+      }
+    });
+
+    // Init
+    resetTest();
+  </script>
+</body>
+</html>
