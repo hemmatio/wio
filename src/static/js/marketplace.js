@@ -7,66 +7,6 @@ const GITHUB_URL =
   });
 })();
 
-(function () {
-  const STORAGE_KEY = "wio-theme";
-  const html = document.documentElement;
-
-  function getStoredPreference() {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return ["dark", "light", "adaptive"].includes(stored) ? stored : "adaptive";
-  }
-
-  function applyTheme(resolved) {
-    if (resolved === "dark") html.setAttribute("data-theme", "dark");
-    else html.removeAttribute("data-theme");
-  }
-
-  function setPreference(pref) {
-    localStorage.setItem(STORAGE_KEY, pref);
-    const resolved =
-      pref === "adaptive"
-        ? window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : pref;
-    applyTheme(resolved);
-    updateThemeButtons();
-  }
-
-  function updateThemeButtons() {
-    const pref = getStoredPreference();
-    document.querySelectorAll(".theme-btn-adaptive").forEach((btn) => {
-      btn.classList.toggle("active", pref === "adaptive");
-      btn.setAttribute("aria-pressed", pref === "adaptive");
-    });
-    document.querySelectorAll(".theme-btn-light").forEach((btn) => {
-      btn.classList.toggle("active", pref === "light");
-      btn.setAttribute("aria-pressed", pref === "light");
-    });
-    document.querySelectorAll(".theme-btn-dark").forEach((btn) => {
-      btn.classList.toggle("active", pref === "dark");
-      btn.setAttribute("aria-pressed", pref === "dark");
-    });
-  }
-
-  updateThemeButtons();
-  window
-    .matchMedia("(prefers-color-scheme: dark)")
-    .addEventListener("change", (e) => {
-      if (getStoredPreference() === "adaptive")
-        applyTheme(e.matches ? "dark" : "light");
-    });
-  document
-    .querySelector(".theme-btn-adaptive")
-    ?.addEventListener("click", () => setPreference("adaptive"));
-  document
-    .querySelector(".theme-btn-light")
-    ?.addEventListener("click", () => setPreference("light"));
-  document
-    .querySelector(".theme-btn-dark")
-    ?.addEventListener("click", () => setPreference("dark"));
-})();
-
 (async function loadMarketplace() {
   const grid = document.getElementById("marketplace-grid");
   if (!grid) return;
