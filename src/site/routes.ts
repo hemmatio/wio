@@ -78,6 +78,15 @@ export async function siteRoutes(fastify: FastifyInstance) {
     reply.header("Content-Type", "application/javascript").send(result.body);
   });
 
+  app.get("/favicon.ico", async (_, reply) => {
+    const faviconPath = `${import.meta.dir}/../static/favicon.ico`;
+    const bytes = await Bun.file(faviconPath).arrayBuffer();
+    return reply
+      .header("Content-Type", "image/x-icon")
+      .header("Cache-Control", "public, max-age=86400")
+      .send(Buffer.from(bytes));
+  });
+
   app.get("/", { schema: { params: SiteParams } }, async (request, reply) => {
     const { bytes, mimetype } =
       await new SiteAssetRepositoryImpl().retrieveAssetBySiteIdAndName(
