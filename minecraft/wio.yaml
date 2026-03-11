@@ -1,1 +1,4 @@
 name: minecraft
+auth:
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0YWciOiI4Mzk3MTU2MTIyNjAyMjI4IiwiaWF0IjoxNzczMjM4MjE3fQ.lAPcVcTuCRg9Wu-5jDVrZ3PcKo89Gb3F1YobtgxPRx8
+  tag: "8397156122602228"
