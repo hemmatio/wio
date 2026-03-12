@@ -47,7 +47,7 @@ jobs:
               sha: '${{ steps.pr.outputs.sha }}',
               state: 'pending',
               context: 'CI / test (chatops)',
-              description: 'Running tests...',
+              description: 'Running tests..',
               target_url: `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
             })
 
