@@ -1,5 +1,4 @@
 import { sql } from "bun";
-import assert from "node:assert";
 
 export interface Site {
   id: number;
@@ -8,16 +7,13 @@ export interface Site {
   created_at: Date;
 }
 
-export async function findSiteByName(name: string): Promise<Site> {
+export async function findSiteByName(name: string): Promise<Site | null> {
   const result = await sql<Site[]>`
     SELECT *
     FROM sites
     WHERE name = ${name};`;
 
-  const site = result[0];
-  assert(site, `Site with name ${name} not found`);
-
-  return site;
+  return result[0] ?? null;
 }
 
 export async function findSitesByOwner(ownerId: number): Promise<Site[]> {
