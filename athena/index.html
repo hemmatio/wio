@@ -1,0 +1,1527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Athena Learning</title>
+<meta name="description" content="Athena Learning — Course project management platform"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg-black:#000000;--bg-sidebar:#0A0A0A;--bg-card:#111111;
+  --border-color:rgba(255,255,255,0.1);--text-main:#FFFFFF;--text-muted:#9CA3AF;
+  --uoft-blue:#002A5C;--accent-green:#22C55E;--font-sans:'Inter',system-ui,-apple-system,sans-serif;
+  --bg-hover:#161616;--bg-input:#0d0d0d;--sidebar-w:260px;
+}
+body{background:var(--bg-black);color:var(--text-main);font-family:var(--font-sans);margin:0;display:flex;height:100vh;overflow:hidden}
+
+/* ── LOGIN VIEW ── */
+#login-view{display:none;width:100%;height:100vh;align-items:center;justify-content:center;background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(0,42,92,.25),transparent),var(--bg-black)}
+#login-view.active{display:flex}
+.login-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:20px;padding:48px 40px;width:100%;max-width:420px;text-align:center;animation:fadeUp .5s ease-out}
+.login-card h1{font-size:32px;font-weight:800;margin-bottom:4px;background:linear-gradient(135deg,#fff 0%,#93c5fd 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.login-card .subtitle{color:var(--text-muted);font-size:14px;margin-bottom:24px}
+.login-card .crest{font-size:48px;margin-bottom:16px;display:block}
+.auth-tabs{display:flex;background:var(--bg-hover);border-radius:10px;padding:4px;margin-bottom:24px}
+.auth-tab{flex:1;padding:8px;text-align:center;font-size:13px;font-weight:600;color:var(--text-muted);cursor:pointer;border-radius:8px;transition:background .2s,color .2s}
+.auth-tab.active{background:var(--bg-card);color:var(--text-main);box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.auth-form{display:none;text-align:left}
+.auth-form.active{display:block;animation:fadeUp .3s ease-out}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:6px}
+.login-input{width:100%;padding:14px 18px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-input);color:var(--text-main);font-family:inherit;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.login-input:focus{border-color:rgba(0,42,92,.6);box-shadow:0 0 0 3px rgba(0,42,92,.2)}
+.login-input::placeholder{color:var(--text-muted)}
+.btn-signin{width:100%;padding:14px;border:none;border-radius:12px;background:var(--uoft-blue);color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s,transform .1s;margin-top:8px}
+.btn-signin:hover{background:#003d80}
+.btn-signin:active{transform:scale(.98)}
+
+/* ── APP SHELL ── */
+#app-view{display:none;width:100%;height:100vh}
+#app-view.active{display:flex}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);height:100vh;background:var(--bg-sidebar);border-right:1px solid var(--border-color);display:flex;flex-direction:column;padding:24px 16px;overflow-y:auto}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:32px}
+.sidebar-logo span{font-size:18px;font-weight:700}
+.sidebar-logo .logo-icon{width:32px;height:32px;border-radius:8px;background:var(--uoft-blue);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#fff}
+.nav-section{margin-bottom:28px}
+.nav-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);padding:0 12px;margin-bottom:10px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:background .15s,color .15s;user-select:none}
+.nav-item:hover,.nav-item.active{background:rgba(255,255,255,.06);color:var(--text-main)}
+.nav-item.active{background:rgba(0,42,92,.3);color:#93c5fd}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;opacity:.6}
+.nav-item.active svg{opacity:1}
+.sidebar-footer{margin-top:auto;padding-top:20px;border-top:1px solid var(--border-color)}
+.sidebar-footer .nav-item{color:#ef4444}
+.sidebar-footer .nav-item:hover{background:rgba(239,68,68,.1)}
+.cohort-list{display:flex;flex-direction:column;gap:4px}
+.cohort-badge{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;font-size:12px;color:var(--text-muted);cursor:default}
+.cohort-dot{width:8px;height:8px;border-radius:50%;background:var(--accent-green);flex-shrink:0}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 32px;border-bottom:1px solid var(--border-color);flex-shrink:0}
+.topbar h2{font-size:20px;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.student-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:999px;background:#fff;color:#000;font-size:11px;font-weight:600;letter-spacing:.3px}
+.student-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent-green);animation:pulse 2s ease-in-out infinite}
+.user-pill-wrap{position:relative}
+.user-pill{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;background:rgba(255,255,255,.06);font-size:13px;font-weight:500;cursor:pointer;transition:background .15s}
+.user-pill:hover{background:rgba(255,255,255,.1)}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:var(--uoft-blue);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;overflow:hidden}
+.user-avatar img{width:100%;height:100%;object-fit:cover}
+
+/* ── USER DROPDOWN ── */
+.user-dropdown{position:absolute;top:calc(100% + 8px);right:0;width:240px;background:#fff;color:#000;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:16px;z-index:100;opacity:0;transform:translateY(-4px) scale(.97);pointer-events:none;transition:opacity .15s,transform .15s}
+.user-dropdown.open{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+.dropdown-user{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid #e5e7eb;margin-bottom:8px}
+.dropdown-avatar{width:36px;height:36px;border-radius:50%;background:var(--uoft-blue);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0;overflow:hidden}
+.dropdown-avatar img{width:100%;height:100%;object-fit:cover}
+.dropdown-meta{overflow:hidden}
+.dropdown-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dropdown-email{font-size:11px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dropdown-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:10px;font-size:13px;font-weight:500;color:#111;cursor:pointer;transition:background .12s}
+.dropdown-item:hover{background:#f3f4f6}
+.dropdown-item svg{width:16px;height:16px;color:#6b7280;flex-shrink:0}
+.dropdown-item.danger{color:#ef4444}
+.dropdown-item.danger svg{color:#ef4444}
+
+/* ── MANAGE ACCOUNT MODAL ── */
+#manage-account-modal::part(modal){max-width:720px;padding:0;overflow:hidden}
+.acct-layout{display:flex;min-height:420px}
+.acct-sidebar{width:180px;min-width:180px;background:#0a0a0a;padding:24px 12px;border-right:1px solid var(--border-color);display:flex;flex-direction:column;gap:4px}
+.acct-sidebar-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);padding:0 12px;margin-bottom:10px}
+.acct-tab{padding:9px 12px;border-radius:8px;font-size:13px;font-weight:500;color:var(--text-muted);cursor:pointer;transition:background .12s,color .12s}
+.acct-tab:hover{background:rgba(255,255,255,.06)}
+.acct-tab.active{background:rgba(0,42,92,.3);color:#93c5fd}
+.acct-content{flex:1;padding:32px;overflow-y:auto}
+.acct-pane{display:none}
+.acct-pane.active{display:block;animation:fadeUp .25s ease-out}
+.acct-pane h3{font-size:18px;font-weight:700;margin-bottom:20px}
+.acct-avatar-row{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.acct-avatar-big{width:64px;height:64px;border-radius:50%;background:var(--uoft-blue);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;flex-shrink:0;overflow:hidden}
+.acct-avatar-big img{width:100%;height:100%;object-fit:cover}
+.btn-save{padding:10px 24px;border:none;border-radius:10px;background:var(--uoft-blue);color:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s;margin-top:8px}
+.btn-save:hover{background:#003d80}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:32px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* ── PROJECT GRID ── */
+.project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;padding:24px;transition:background .2s,border-color .2s,transform .2s;cursor:pointer;animation:fadeUp .4s ease-out backwards}
+.card:hover{background:var(--bg-hover);border-color:rgba(255,255,255,.15);transform:translateY(-2px)}
+.card h3{font-size:16px;font-weight:600;margin-bottom:6px}
+.card .partner{font-size:13px;color:var(--text-muted);margin-bottom:16px}
+.card .card-footer{display:flex;align-items:center;justify-content:space-between}
+.badge-open{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.2);font-size:11px;font-weight:500;color:var(--accent-green)}
+.badge-open .dot{width:6px;height:6px;border-radius:50%;background:var(--accent-green)}
+.btn-view{padding:8px 16px;border:1px solid var(--border-color);border-radius:10px;background:transparent;color:var(--text-main);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+.btn-view:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2)}
+
+/* ── TEAMS TAB ── */
+.team-list{display:flex;flex-direction:column;gap:12px}
+.team-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;transition:background .2s}
+.team-card:hover{background:var(--bg-hover)}
+.team-info h4{font-size:15px;font-weight:600;margin-bottom:4px}
+.team-info p{font-size:12px;color:var(--text-muted)}
+.team-members{display:flex;gap:-8px}
+.team-avatar{width:30px;height:30px;border-radius:50%;background:var(--uoft-blue);border:2px solid var(--bg-card);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;margin-left:-6px}
+.team-avatar:first-child{margin-left:0}
+
+/* ── TEAM TAB HEADER ── */
+.tab-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.tab-header h3{font-size:18px;font-weight:700}
+.btn-create-team{display:flex;align-items:center;gap:6px;padding:9px 18px;border:none;border-radius:10px;background:var(--uoft-blue);color:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s}
+.btn-create-team:hover{background:#003d80}
+.btn-create-team svg{width:16px;height:16px}
+.member-count{font-size:11px;color:var(--text-muted);margin-left:auto;margin-right:8px}
+.btn-join{padding:7px 14px;border:1px solid var(--border-color);border-radius:8px;background:transparent;color:var(--text-main);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s}
+.btn-join:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2)}
+.btn-join:disabled{opacity:.4;cursor:not-allowed}
+.leader-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:rgba(234,179,8,.15);border:1px solid rgba(234,179,8,.25);font-size:10px;font-weight:600;color:#eab308;margin-left:8px}
+.btn-manage{padding:7px 14px;border:1px solid rgba(234,179,8,.3);border-radius:8px;background:rgba(234,179,8,.1);color:#eab308;font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn-manage:hover{background:rgba(234,179,8,.2)}
+
+/* ── MANAGE TEAM MODAL ── */
+.request-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.request-card{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg-hover);border:1px solid var(--border-color);border-radius:12px}
+.request-card .req-avatar{width:36px;height:36px;border-radius:50%;background:var(--uoft-blue);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+.request-card .req-info{flex:1;overflow:hidden}
+.request-card .req-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.request-card .req-email{font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.request-actions{display:flex;gap:6px}
+.btn-accept{padding:6px 14px;border:none;border-radius:8px;background:var(--accent-green);color:#000;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+.btn-accept:hover{background:#1ea84e}
+.btn-reject{padding:6px 14px;border:none;border-radius:8px;background:rgba(239,68,68,.15);color:#ef4444;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+.btn-reject:hover{background:rgba(239,68,68,.25)}
+.members-section{margin-top:24px;padding-top:20px;border-top:1px solid var(--border-color)}
+.members-section h4{font-size:14px;font-weight:600;margin-bottom:12px;color:var(--text-muted)}
+.member-row{display:flex;align-items:center;gap:10px;padding:8px 0}
+.member-row .req-avatar{width:28px;height:28px;font-size:11px}
+
+/* ── CUSTOM MODAL (manage-team) ── */
+.custom-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity .2s}
+.custom-modal-overlay.open{opacity:1;pointer-events:auto}
+.custom-modal-box{background:var(--bg-card);border:1px solid var(--border-color);border-radius:20px;padding:32px;max-width:640px;width:90%;max-height:80vh;overflow-y:auto;color:var(--text-main);transform:translateY(12px) scale(.97);transition:transform .2s}
+.custom-modal-overlay.open .custom-modal-box{transform:translateY(0) scale(1)}
+
+/* ── MODALS ── */
+wio-modal:not(:defined),wio-modal:not([open]){display:none}
+wio-modal::part(overlay){background:rgba(0,0,0,.7);backdrop-filter:blur(8px)}
+wio-modal::part(modal){background:var(--bg-card);border:1px solid var(--border-color);border-radius:20px;padding:32px;max-width:640px;width:90%;max-height:80vh;overflow-y:auto;color:var(--text-main)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-header h2{font-size:22px;font-weight:700}
+.btn-close-modal{width:32px;height:32px;border:none;border-radius:8px;background:rgba(255,255,255,.06);color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .15s}
+.btn-close-modal:hover{background:rgba(255,255,255,.12)}
+#modal-body{line-height:1.7;font-size:14px;color:var(--text-muted)}
+#modal-body h1,#modal-body h2,#modal-body h3{color:var(--text-main);margin:20px 0 8px}
+#modal-body p{margin-bottom:12px}
+#modal-body code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:4px;font-size:13px}
+.btn-apply{margin-top:24px;padding:12px 28px;border:none;border-radius:12px;background:var(--uoft-blue);color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s}
+.btn-apply:hover{background:#003d80}
+
+/* ── APPLY MODAL ── */
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:6px}
+.form-group textarea,.form-group input{width:100%;padding:12px 16px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-input);color:var(--text-main);font-family:inherit;font-size:14px;outline:none;transition:border-color .2s}
+.form-group textarea:focus,.form-group input:focus{border-color:rgba(0,42,92,.6)}
+.form-group textarea{resize:vertical;min-height:100px}
+.btn-submit{padding:12px 28px;border:none;border-radius:12px;background:var(--accent-green);color:#000;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s}
+.btn-submit:hover{background:#1ea84e}
+
+/* ── LOADING ── */
+.loading{display:flex;align-items:center;justify-content:center;padding:80px;gap:8px;color:var(--text-muted);font-size:14px}
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.15);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── TOAST ── */
+.toast-container{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999}
+.toast{padding:12px 20px;border-radius:12px;font-size:13px;font-weight:500;color:#fff;backdrop-filter:blur(12px);animation:toastIn .3s ease-out;pointer-events:none}
+.toast.info{background:rgba(0,42,92,.9)}
+.toast.success{background:rgba(34,197,94,.85)}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:80px 20px;color:var(--text-muted)}
+.empty-state .icon{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:14px}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2)}
+</style>
+</head>
+<body>
+
+<!-- ════════ LOGIN VIEW ════════ -->
+<div id="login-view">
+  <div class="login-card">
+    <span class="crest">🏛️</span>
+    <h1>Athena Learning</h1>
+    <p class="subtitle">Course project management — powered by Wio</p>
+    
+    <div class="auth-tabs">
+      <div class="auth-tab active" data-auth="login">Login</div>
+      <div class="auth-tab" data-auth="signup">Sign Up</div>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <form id="form-login" class="auth-form active">
+      <div class="form-group">
+        <label>Email ID</label>
+        <input class="login-input" id="login-email" type="text" placeholder="admin or email" required/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input class="login-input" id="login-password" type="password" placeholder="••••••••" required/>
+      </div>
+      <button type="submit" class="btn-signin" id="btn-login">Sign In</button>
+    </form>
+
+    <!-- SIGNUP FORM -->
+    <form id="form-signup" class="auth-form">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input class="login-input" id="signup-name" type="text" placeholder="e.g. Jane Doe" required/>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input class="login-input" id="signup-email" type="email" placeholder="jane@example.com" required/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input class="login-input" id="signup-password" type="password" placeholder="Create a password" required/>
+      </div>
+      <div class="form-group" style="display:flex;gap:12px">
+        <div style="flex:1">
+          <label>Role</label>
+          <select class="login-input" id="signup-role">
+            <option value="Student">Student</option>
+            <option value="Partner">Partner</option>
+          </select>
+        </div>
+        <div style="flex:1">
+          <label>Cohort</label>
+          <select class="login-input" id="signup-cohort">
+            <option value="CSC301">CSC301</option>
+            <option value="CSC309">CSC309</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn-signin" id="btn-signup">Create Account</button>
+    </form>
+  </div>
+</div>
+
+<!-- ════════ APP VIEW ════════ -->
+<div id="app-view">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">A</div>
+      <span>Athena</span>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Menu</div>
+      <div class="nav-item active" data-tab="projects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Projects
+      </div>
+      <div class="nav-item" data-tab="teams">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        Teams
+      </div>
+      <div class="nav-item" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Settings
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-title">Cohorts</div>
+      <div class="cohort-list">
+        <div class="cohort-badge"><span class="cohort-dot"></span> CSC301 — Winter 2026</div>
+        <div class="cohort-badge"><span class="cohort-dot" style="background:#3b82f6"></span> CSC309 — Winter 2026</div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="nav-item" id="btn-logout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <h2>Athena Learning</h2>
+      <div class="topbar-right">
+        <div class="student-badge" id="role-badge"><span class="dot"></span> <span id="user-role">Student</span></div>
+        <div class="user-pill-wrap">
+          <div class="user-pill" id="user-pill-btn">
+            <div class="user-avatar" id="user-avatar">?</div>
+            <span id="user-name">User</span>
+          </div>
+          <!-- DROPDOWN -->
+          <div class="user-dropdown" id="user-dropdown">
+            <div class="dropdown-user">
+              <div class="dropdown-avatar" id="dd-avatar">?</div>
+              <div class="dropdown-meta">
+                <div class="dropdown-name" id="dd-name">User</div>
+                <div class="dropdown-email" id="dd-email">user@email.com</div>
+              </div>
+            </div>
+            <div class="dropdown-item" id="dd-manage">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+              Manage account
+            </div>
+            <div class="dropdown-item danger" id="dd-signout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Sign out
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- PROJECTS TAB -->
+      <div class="tab-content active" id="projects-tab">
+        <div class="tab-header" id="projects-header">
+          <h3>Projects</h3>
+          <button class="btn-create-team" id="btn-create-project" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Create Project
+          </button>
+        </div>
+        <div class="project-grid" id="project-grid">
+          <div class="loading"><span class="spinner"></span> Loading projects…</div>
+        </div>
+      </div>
+
+      <!-- TEAMS TAB -->
+      <div class="tab-content" id="teams-tab">
+        <div class="tab-header">
+          <h3>Teams</h3>
+          <button class="btn-create-team" id="btn-create-team">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Create Team
+          </button>
+        </div>
+        <div class="team-list" id="team-list">
+          <div class="loading"><span class="spinner"></span> Loading teams…</div>
+        </div>
+      </div>
+
+      <!-- SETTINGS TAB -->
+      <div class="tab-content" id="settings-tab">
+        <div class="empty-state">
+          <div class="icon">⚙️</div>
+          <p>Settings coming soon.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ════════ MODALS ════════ -->
+<wio-modal id="project-modal">
+  <div class="modal-header">
+    <h2 id="modal-title">Project Details</h2>
+    <button class="btn-close-modal" onclick="document.getElementById('project-modal').removeAttribute('open')">&times;</button>
+  </div>
+  <div id="modal-body"></div>
+  <button class="btn-apply" id="btn-open-apply">Apply to Project</button>
+</wio-modal>
+
+<wio-modal id="apply-modal">
+  <div class="modal-header">
+    <h2>Submit Application</h2>
+    <button class="btn-close-modal" onclick="document.getElementById('apply-modal').removeAttribute('open')">&times;</button>
+  </div>
+  <form id="apply-form">
+    <div class="form-group">
+      <label>Your Name</label>
+      <input type="text" id="apply-name" placeholder="Full name" required/>
+    </div>
+    <div class="form-group">
+      <label>Why are you interested?</label>
+      <textarea id="apply-reason" placeholder="Tell us about your motivation…" required></textarea>
+    </div>
+    <div class="form-group">
+      <label>Relevant Skills</label>
+      <input type="text" id="apply-skills" placeholder="e.g. React, Python, ML"/>
+    </div>
+    <button type="submit" class="btn-submit">Submit Application</button>
+  </form>
+</wio-modal>
+
+<!-- MANAGE TEAM MODAL (custom, no wio-modal) -->
+<div class="custom-modal-overlay" id="manage-team-overlay">
+  <div class="custom-modal-box">
+    <div class="modal-header">
+      <h2 id="manage-team-title">Manage Team</h2>
+      <button class="btn-close-modal" id="close-manage-team">&times;</button>
+    </div>
+    <div id="manage-team-body">
+      <h4 style="font-size:14px;font-weight:600;color:var(--text-muted);margin-bottom:8px">Pending Requests</h4>
+      <div id="pending-requests" class="request-list">
+        <div class="loading"><span class="spinner"></span> Loading…</div>
+      </div>
+      <div class="members-section">
+        <h4>Current Members</h4>
+        <div id="current-members"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE PROJECT MODAL (custom, no wio-modal) -->
+<div class="custom-modal-overlay" id="manage-project-overlay">
+  <div class="custom-modal-box">
+    <div class="modal-header">
+      <h2 id="manage-project-title">Manage Project</h2>
+      <button class="btn-close-modal" id="close-manage-project">&times;</button>
+    </div>
+    <div id="manage-project-body">
+      <h4 style="font-size:14px;font-weight:600;color:var(--text-muted);margin-bottom:8px">Team Applications</h4>
+      <div id="project-pending-requests" class="request-list">
+        <div class="loading"><span class="spinner"></span> Loading…</div>
+      </div>
+      <div class="members-section">
+        <h4>Assigned Team</h4>
+        <div id="project-assigned-team"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE TEAM MODAL -->
+<wio-modal id="create-team-modal">
+  <div class="modal-header">
+    <h2>Create a Team</h2>
+    <button class="btn-close-modal" onclick="document.getElementById('create-team-modal').removeAttribute('open')">&times;</button>
+  </div>
+  <form id="create-team-form">
+    <div class="form-group">
+      <label>Team Name</label>
+      <input type="text" id="create-team-name" placeholder="e.g. Apollo Group" required/>
+    </div>
+    <button type="submit" class="btn-submit">Create Team</button>
+  </form>
+</wio-modal>
+
+<!-- CREATE PROJECT MODAL -->
+<wio-modal id="create-project-modal">
+  <div class="modal-header">
+    <h2>Create Project</h2>
+    <button class="btn-close-modal" onclick="document.getElementById('create-project-modal').removeAttribute('open')">&times;</button>
+  </div>
+  <form id="create-project-form">
+    <div class="form-group">
+      <label>Project Title</label>
+      <input type="text" id="create-project-title" placeholder="e.g. AI Study Tool" required/>
+    </div>
+    <div class="form-group">
+      <label>Partner / Organization Name</label>
+      <input type="text" id="create-project-partner" placeholder="Who is sponsoring this project?" required/>
+    </div>
+    <div class="form-group">
+      <label>Description (Markdown supported)</label>
+      <textarea id="create-project-desc" placeholder="Describe the problem, requirements, data..." required></textarea>
+    </div>
+    <div class="form-group">
+      <label>Tags</label>
+      <input type="text" id="create-project-tags" placeholder="e.g. Python, React, NLP (comma-separated)" />
+    </div>
+    <button type="submit" class="btn-submit">Create Project</button>
+  </form>
+</wio-modal>
+
+<!-- MANAGE ACCOUNT MODAL -->
+<wio-modal id="manage-account-modal">
+  <div class="acct-layout">
+    <div class="acct-sidebar">
+      <div class="acct-sidebar-title">Account</div>
+      <div class="acct-tab active" data-acct="profile">Profile</div>
+      <div class="acct-tab" data-acct="security">Security</div>
+    </div>
+    <div class="acct-content">
+      <!-- Profile Pane -->
+      <div class="acct-pane active" id="acct-profile">
+        <h3>Profile</h3>
+        <div class="acct-avatar-row">
+          <div class="acct-avatar-big" id="acct-avatar-big">?</div>
+          <div style="flex:1">
+            <div class="form-group" style="margin-bottom:0">
+              <label>Profile Picture URL</label>
+              <input class="login-input" id="acct-avatar-url" type="url" placeholder="https://example.com/photo.jpg"/>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Name</label>
+          <input class="login-input" id="acct-name" type="text" placeholder="Your name"/>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input class="login-input" id="acct-email" type="email" placeholder="Your email" disabled style="opacity:.6;cursor:not-allowed"/>
+        </div>
+        <button class="btn-save" id="btn-save-profile">Save Changes</button>
+      </div>
+      <!-- Security Pane -->
+      <div class="acct-pane" id="acct-security">
+        <h3>Security</h3>
+        <div class="form-group">
+          <label>New Password</label>
+          <input class="login-input" id="acct-new-password" type="password" placeholder="Enter new password"/>
+        </div>
+        <button class="btn-save" id="btn-save-security">Update Password</button>
+      </div>
+    </div>
+  </div>
+</wio-modal>
+
+<!-- TOAST -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ════════ SCRIPT ════════ -->
+<script type="module">
+import wio from "/wio.js";
+
+// ── State ──
+let currentProjectId = null;
+let currentUser = null; // Whole user object from DB
+
+// ── DOM refs ──
+const loginView    = document.getElementById("login-view");
+const appView      = document.getElementById("app-view");
+const formLogin    = document.getElementById("form-login");
+const formSignup   = document.getElementById("form-signup");
+const loginEmailEl = document.getElementById("login-email");
+const loginPassEl  = document.getElementById("login-password");
+const btnLogout    = document.getElementById("btn-logout");
+const userNameEl   = document.getElementById("user-name");
+const userRoleEl   = document.getElementById("user-role");
+const userAvatarEl = document.getElementById("user-avatar");
+const projectGrid  = document.getElementById("project-grid");
+const teamList     = document.getElementById("team-list");
+const modalTitle   = document.getElementById("modal-title");
+const modalBody    = document.getElementById("modal-body");
+const btnOpenApply = document.getElementById("btn-open-apply");
+const applyForm    = document.getElementById("apply-form");
+const applyNameEl  = document.getElementById("apply-name");
+const toastContainer = document.getElementById("toast-container");
+const userPillBtn   = document.getElementById("user-pill-btn");
+const userDropdown  = document.getElementById("user-dropdown");
+
+// ── User Dropdown ──
+userPillBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  userDropdown.classList.toggle("open");
+});
+document.addEventListener("click", () => userDropdown.classList.remove("open"));
+userDropdown.addEventListener("click", (e) => e.stopPropagation());
+
+document.getElementById("dd-manage").addEventListener("click", () => {
+  userDropdown.classList.remove("open");
+  openManageAccount();
+});
+document.getElementById("dd-signout").addEventListener("click", async () => {
+  userDropdown.classList.remove("open");
+  await wio.cookies.delete({ name: "athena_session" });
+  currentUser = null;
+  formLogin.reset();
+  formSignup.reset();
+  showLogin();
+});
+
+// ── Manage Account Modal ──
+document.querySelectorAll(".acct-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".acct-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    document.querySelectorAll(".acct-pane").forEach(p => p.classList.remove("active"));
+    document.getElementById("acct-" + tab.dataset.acct).classList.add("active");
+  });
+});
+
+function openManageAccount() {
+  document.getElementById("acct-name").value = currentUser.name || "";
+  document.getElementById("acct-email").value = currentUser.email || "";
+  document.getElementById("acct-avatar-url").value = currentUser.avatar || "";
+  const bigAv = document.getElementById("acct-avatar-big");
+  if (currentUser.avatar) {
+    bigAv.innerHTML = `<img src="${currentUser.avatar}" alt="avatar">`;
+  } else {
+    bigAv.textContent = currentUser.name.charAt(0).toUpperCase();
+  }
+  wio.openModal("manage-account-modal");
+}
+
+function setAvatarEverywhere() {
+  const initial = currentUser.name.charAt(0).toUpperCase();
+  const avatarUrl = currentUser.avatar;
+  [userAvatarEl, document.getElementById("dd-avatar"), document.getElementById("acct-avatar-big")].forEach(el => {
+    if (avatarUrl) {
+      el.innerHTML = `<img src="${avatarUrl}" alt="avatar">`;
+    } else {
+      el.textContent = initial;
+    }
+  });
+}
+
+document.getElementById("btn-save-profile").addEventListener("click", async () => {
+  const newName = document.getElementById("acct-name").value.trim();
+  const newAvatar = document.getElementById("acct-avatar-url").value.trim();
+  if (!newName) return;
+
+  const updates = { ...currentUser, name: newName, avatar: newAvatar || "" };
+  if (currentUser.email !== "admin") {
+    try {
+      const users = await wio.useRelation("users").select("*").where({ email: { eq: currentUser.email } }).execute();
+      if (users && users.length > 0) {
+        await wio.useRelation("users").update(users[0].id, updates).execute();
+      }
+    } catch {}
+  }
+  currentUser.name = newName;
+  currentUser.avatar = newAvatar || "";
+  userNameEl.textContent = newName;
+  document.getElementById("dd-name").textContent = newName;
+  setAvatarEverywhere();
+  showToast("Profile updated", "success");
+});
+
+document.getElementById("btn-save-security").addEventListener("click", async () => {
+  const newPass = document.getElementById("acct-new-password").value;
+  if (!newPass) return;
+  if (currentUser.email !== "admin") {
+    try {
+      const users = await wio.useRelation("users").select("*").where({ email: { eq: currentUser.email } }).execute();
+      if (users && users.length > 0) {
+        await wio.useRelation("users").update(users[0].id, { ...currentUser, password: newPass }).execute();
+      }
+    } catch {}
+  }
+  currentUser.password = newPass;
+  document.getElementById("acct-new-password").value = "";
+  showToast("Password updated", "success");
+});
+
+// ── Auth Toggles ──
+document.querySelectorAll(".auth-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    document.querySelectorAll(".auth-form").forEach(f => f.classList.remove("active"));
+    document.getElementById("form-" + tab.dataset.auth).classList.add("active");
+  });
+});
+
+// ── Navigation ──
+document.querySelectorAll(".nav-item[data-tab]").forEach(item => {
+  item.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item[data-tab]").forEach(n => n.classList.remove("active"));
+    item.classList.add("active");
+    document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+    document.getElementById(item.dataset.tab + "-tab").classList.add("active");
+  });
+});
+
+// ── Cohorts ──
+async function loadCohorts() {
+  try {
+    const cohorts = await wio.useRelation("cohorts").select("*").execute();
+    if (cohorts && cohorts.length > 0) {
+      // Sidebar
+      const clist = document.querySelector(".cohort-list");
+      clist.innerHTML = cohorts.map((c, i) => {
+        const d = c.data || c;
+        const color = i % 2 === 0 ? "var(--accent-green)" : "#3b82f6";
+        return `<div class="cohort-badge"><span class="cohort-dot" style="background:${color}"></span> ${esc(d.name || c.name || "Unknown Cohort")}</div>`;
+      }).join("");
+      
+      // Signup select
+      const ssel = document.getElementById("signup-cohort");
+      ssel.innerHTML = cohorts.map(c => {
+        const d = c.data || c;
+        const n = d.name || c.name;
+        return `<option value="${esc(n)}">${esc(n)}</option>`;
+      }).join("");
+    }
+  } catch (err) {
+    console.log("Could not load dynamic cohorts, keeping defaults:", err);
+  }
+}
+
+// ── Auth ──
+async function init() {
+  await loadCohorts();
+  const session = await wio.cookies.read({ name: "athena_session" });
+  if (!session || !session.value) {
+    showLogin();
+  } else {
+    // 1. Check admin backdoor session
+    if (session.value === "admin") {
+      currentUser = { email: "admin", name: "Admin User", role: "Admin" };
+      showDashboard();
+      return;
+    }
+    // 2. Load user from DB
+    try {
+      const users = await wio.useRelation("users").select("*").where({ email: { eq: session.value } }).execute();
+      if (users && users.length > 0) {
+        const user = users[0];
+        currentUser = user.data || user;
+        showDashboard();
+      } else {
+        showLogin();
+      }
+    } catch {
+      showLogin();
+    }
+  }
+}
+
+function showLogin() {
+  loginView.classList.add("active");
+  appView.classList.remove("active");
+}
+
+function showDashboard() {
+  loginView.classList.remove("active");
+  appView.classList.add("active");
+  userNameEl.textContent = currentUser.name;
+  userRoleEl.textContent = currentUser.role || "Student";
+  document.getElementById("dd-name").textContent = currentUser.name;
+  document.getElementById("dd-email").textContent = currentUser.email || "";
+  setAvatarEverywhere();
+  applyNameEl.value = currentUser.name;
+
+  if (currentUser.role === "Partner") {
+    document.getElementById("btn-create-project").style.display = "flex";
+  } else {
+    document.getElementById("btn-create-project").style.display = "none";
+  }
+
+  loadProjects();
+  loadTeams();
+  setupRealtime();
+}
+
+formLogin.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = loginEmailEl.value.trim();
+  const password = loginPassEl.value;
+
+  // Admin Backdoor
+  if (email === "admin" && password === "admin") {
+    await wio.cookies.write({ name: "athena_session", value: "admin" });
+    currentUser = { email: "admin", name: "Admin User", role: "Admin" };
+    showDashboard();
+    return;
+  }
+
+  // Database login
+  try {
+    const users = await wio.useRelation("users").select("*").where({ email: { eq: email } }).execute();
+    if (!users || users.length === 0) {
+      showToast("Invalid email or password", "error");
+      return;
+    }
+    const user = users[0];
+    const userData = user.data || user;
+    if (userData.password !== password) {
+      showToast("Invalid email or password", "error");
+      return;
+    }
+    await wio.cookies.write({ name: "athena_session", value: email });
+    currentUser = userData;
+    showDashboard();
+  } catch (err) {
+    showToast("Login error: " + err.message, "error");
+  }
+});
+
+formSignup.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = document.getElementById("signup-name").value.trim();
+  const email = document.getElementById("signup-email").value.trim();
+  const password = document.getElementById("signup-password").value;
+  const role = document.getElementById("signup-role").value;
+  const cohort = document.getElementById("signup-cohort").value;
+
+  try {
+    // 1. Check if email exists
+    const existing = await wio.useRelation("users").select("*").where({ email: { eq: email } }).execute();
+    if (existing && existing.length > 0) {
+      showToast("Email already registered", "error");
+      return;
+    }
+    // 2. Insert user
+    const newUserRecord = await wio.useRelation("users").insert([{
+      name, email, password, role, cohort
+    }]).execute();
+    
+    // Check if it's an array or single object
+    const createdUser = Array.isArray(newUserRecord) ? newUserRecord[0] : newUserRecord;
+    
+    // 3. Set cookie and login
+    await wio.cookies.write({ name: "athena_session", value: email });
+    currentUser = createdUser.data || createdUser;
+    showDashboard();
+    showToast("Account created successfully", "success");
+  } catch (err) {
+    showToast("Signup error: " + err.message, "error");
+  }
+});
+
+btnLogout.addEventListener("click", () => document.getElementById("dd-signout").click());
+
+// ── Projects ──
+async function loadProjects() {
+  try {
+    if (!currentUser) return;
+    const projects = await wio.useRelation("projects").select("*").where({ cohort: { eq: currentUser.cohort } }).execute();
+    if (!projects || projects.length === 0) {
+      projectGrid.innerHTML = `<div class="empty-state"><div class="icon">📂</div><p>No projects yet. Create some in the database!</p></div>`;
+      return;
+    }
+    projectGrid.innerHTML = projects.map((p, i) => {
+      const d = p.data || p;
+      const title = d.title || "Untitled Project";
+      const partner = d.partner || d.organization || "Community Partner";
+      const isOwner = currentUser && d.owner_email === currentUser.email;
+      const assignedTeam = d.assigned_team_id ? true : false;
+      return `
+        <div class="card" style="animation-delay:${i * 60}ms" data-id="${p.id}">
+          <h3>${esc(title)}</h3>
+          <p class="partner">${esc(partner)}</p>
+          <div class="card-footer">
+            <span class="badge-open"><span class="dot" style="${assignedTeam ? 'background:#ef4444' : ''}"></span> ${assignedTeam ? 'Assigned' : 'Open'}</span>
+            ${isOwner 
+              ? `<button class="btn-manage" onclick="window._manageProject('${p.id}')">Manage</button>` 
+              : `<button class="btn-view" onclick="window._viewProject('${p.id}')">View Details</button>`
+            }
+          </div>
+        </div>`;
+    }).join("");
+  } catch {
+    projectGrid.innerHTML = `<div class="empty-state"><div class="icon">📂</div><p>No projects yet. Create some in the database!</p></div>`;
+  }
+}
+
+// ── View project detail ──
+window._viewProject = async (id) => {
+  currentProjectId = id;
+  modalTitle.textContent = "Loading…";
+  modalBody.innerHTML = '<div class="loading"><span class="spinner"></span></div>';
+  const applyBtn = document.getElementById("btn-open-apply");
+  applyBtn.style.display = "none";
+  wio.openModal("project-modal");
+  try {
+    const p = await findById("projects", id);
+    if (!p) throw new Error("not found");
+    const d = p;
+    modalTitle.textContent = d.title || "Project Details";
+    if (d.description) {
+      modalBody.innerHTML = await wio.renderMarkdown(d.description);
+    } else {
+      modalBody.innerHTML = `<p>${esc(d.partner || "No description available.")}</p>`;
+    }
+    // Only show apply button if project is open and user is NOT the owner
+    const isOwner = currentUser && d.owner_email === currentUser.email;
+    if (!d.assigned_team_id && !isOwner) {
+      applyBtn.style.display = "block";
+    }
+  } catch {
+    modalBody.innerHTML = "<p>Could not load project details.</p>";
+  }
+};
+
+// ── Apply to project (Leader only) ──
+btnOpenApply.addEventListener("click", async () => {
+  if (!currentUser) return;
+  // Check if user is a leader of any team
+  try {
+    const allTeams = await wio.useRelation("teams").select("*").execute();
+    const ledTeam = (allTeams || []).find(t => {
+      const d = t.data || t;
+      return d.leader_email === currentUser.email;
+    });
+    if (!ledTeam) {
+      showToast("Only team leaders can apply to projects", "error");
+      return;
+    }
+    // Pre-fill the team name into the form
+    const teamData = ledTeam.data || ledTeam;
+    applyNameEl.value = teamData.name + " (led by " + currentUser.name + ")";
+    wio.openModal("apply-modal");
+  } catch {
+    showToast("Could not verify team leadership", "error");
+  }
+});
+
+applyForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  // Find user's team
+  let teamId = null;
+  try {
+    const allTeams = await wio.useRelation("teams").select("*").execute();
+    const ledTeam = (allTeams || []).find(t => {
+      const d = t.data || t;
+      return d.leader_email === currentUser.email;
+    });
+    if (ledTeam) teamId = ledTeam.id;
+  } catch {}
+
+  const application = {
+    project_id: currentProjectId,
+    team_id: teamId,
+    name: applyNameEl.value,
+    leader_email: currentUser.email,
+    applicant_avatar: currentUser.avatar || null,
+    reason: document.getElementById("apply-reason").value,
+    skills: document.getElementById("apply-skills").value
+  };
+  try {
+    await wio.useRelation("applications").insert([application]).execute();
+    wio.ws.emit("new-application", application);
+    showToast("Application submitted!", "success");
+  } catch {
+    showToast("Submitted (offline fallback)", "info");
+  }
+  document.getElementById("apply-modal").removeAttribute("open");
+  applyForm.reset();
+  applyNameEl.value = currentUser ? currentUser.name : "";
+});
+
+// ── Teams ──
+async function getUserTeam(email) {
+  if (!email) return null;
+  const allTeams = await wio.useRelation("teams").select("*").execute();
+  return (allTeams || []).find(t => {
+    const d = t;
+    const members = parseMembers(d.members);
+    return members.some(m => (m.email || m) === email);
+  }) || null;
+}
+
+async function loadTeams() {
+  try {
+    if (!currentUser) return;
+    const myTeam = await getUserTeam(currentUser.email);
+    const teams = await wio.useRelation("teams").select("*").where({ cohort: { eq: currentUser.cohort } }).execute();
+    
+    // Fetch all users in cohort for fresh avatars
+    const allUsers = await wio.useRelation("users").select("*").where({ cohort: { eq: currentUser.cohort } }).execute();
+    const avatarMap = {};
+    if (allUsers) {
+      allUsers.forEach(u => {
+        const d = u.data || u;
+        if (d.email) avatarMap[d.email] = d.avatar;
+      });
+    }
+    
+    // Header Logic
+    if (myTeam) {
+      document.getElementById("btn-create-team").style.display = "none";
+    } else {
+      document.getElementById("btn-create-team").style.display = "flex";
+    }
+
+    if (!teams || teams.length === 0) {
+      teamList.innerHTML = `<div class="empty-state"><div class="icon">👥</div><p>No teams yet. Create one!</p></div>`;
+      return;
+    }
+    
+    // Render My Team first, then others
+    let html = "";
+    if (myTeam) {
+      const isLeader = myTeam.leader_email === currentUser.email;
+      
+      // Look for assigned project
+      let assignedProjectHtml = "";
+      try {
+        const allProjects = await wio.useRelation("projects").select("*").execute();
+        const assignedProject = (allProjects || []).find(p => p.assigned_team_id == myTeam.id);
+        if (assignedProject) {
+          assignedProjectHtml = `
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+              <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">Assigned Project</span>
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-top:4px;">
+                <span style="font-size:14px;font-weight:600">${esc(assignedProject.title || "Untitled Project")}</span>
+                <button class="btn-view" style="padding:4px 8px;font-size:11px" onclick="window._viewProject('${assignedProject.id}')">View</button>
+              </div>
+            </div>
+          `;
+        }
+      } catch {}
+
+      html += `
+        <div style="margin-bottom:24px;">
+          <h4 style="font-size:12px;text-transform:uppercase;color:var(--accent-green);letter-spacing:1px;margin-bottom:12px">Your Team</h4>
+          <div class="team-card" style="border-color:var(--accent-green); display:block;">
+            
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+              <div class="team-info">
+                <h4>${esc(myTeam.name || "Unnamed Team")}</h4>
+                <p>${esc(myTeam.leader_email || "")}</p>
+              </div>
+
+              <div class="team-members" style="flex:1; justify-content:flex-end; padding-right:16px;">
+                ${parseMembers(myTeam.members).slice(0, 4).map(m => {
+                  const resolvedAvatar = avatarMap[m.email] || m.avatar;
+                  const avatarHtml = resolvedAvatar 
+                    ? `<img src="${resolvedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
+                    : esc((m.name || m || "?").toString().charAt(0).toUpperCase());
+                  return `<div class="team-avatar">${avatarHtml}</div>`;
+                }).join("")}
+              </div>
+              <div style="display:flex;gap:8px">
+                ${isLeader ? `<button class="btn-manage" onclick="window._manageTeam(${myTeam.id})">Manage</button>` : ''}
+                <button class="btn-reject" onclick="window._leaveTeam(${myTeam.id}, ${isLeader})">${isLeader ? 'Disband' : 'Leave'}</button>
+              </div>
+            </div>
+
+            ${assignedProjectHtml}
+          </div>
+        </div>
+        <h4 style="font-size:12px;text-transform:uppercase;color:var(--text-muted);letter-spacing:1px;margin-bottom:12px">All Teams</h4>
+      `;
+    }
+
+    html += teams.map(t => {
+      const d = t;
+      const name = d.name || "Unnamed Team";
+      const leaderEmail = d.leader_email || "";
+      const members = parseMembers(d.members);
+      const memberCount = members.length;
+      const isFull = memberCount >= 7;
+      const isLeader = currentUser && leaderEmail === currentUser.email;
+      const isMember = currentUser && members.some(m => (m.email || m) === currentUser.email);
+      
+      // If user is in a team, they can't join other teams
+      const canApply = !myTeam && !isMember && !isFull;
+
+      return `
+        <div class="team-card" ${isMember ? 'style="display:none"' : ''}>
+          <div class="team-info">
+            <h4>${esc(name)}${isLeader ? '<span class="leader-badge">★ Leader</span>' : ''}</h4>
+            <p>${esc(leaderEmail)}</p>
+          </div>
+          <span class="member-count">${memberCount}/7 members</span>
+          <div class="team-members" style="margin-left:auto; margin-right:16px;">
+            ${members.slice(0, 4).map(m => {
+              const resolvedAvatar = avatarMap[m.email] || m.avatar;
+              const avatarHtml = resolvedAvatar 
+                ? `<img src="${resolvedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
+                : esc((m.name || m || "?").toString().charAt(0).toUpperCase());
+              return `<div class="team-avatar">${avatarHtml}</div>`;
+            }).join("")}
+          </div>
+          ${canApply ? `<button class="btn-join" onclick="window._joinTeam(${t.id})">Apply</button>` : ''}
+          ${isFull && !isMember ? '<span style="font-size:11px;color:var(--text-muted)">Full</span>' : ''}
+          ${isLeader ? `<button class="btn-manage" onclick="window._manageTeam(${t.id})">Manage</button>` : ''}
+        </div>`;
+    }).join("");
+    
+    teamList.innerHTML = html;
+  } catch {
+    teamList.innerHTML = `<div class="empty-state"><div class="icon">👥</div><p>No teams yet. Create one!</p></div>`;
+  }
+}
+
+window._leaveTeam = async (teamId, isLeader) => {
+  if (!confirm(isLeader ? "Are you sure you want to disband this team?" : "Are you sure you want to leave this team?")) return;
+  try {
+    if (isLeader) {
+      // Disband team
+      await wio.useRelation("teams").delete(teamId).execute();
+      
+      // Delete any applications made BY this team to projects
+      const apps = await wio.useRelation("applications").select("*").execute();
+      for (const a of apps || []) {
+        if (a.team_id == teamId) {
+          await wio.useRelation("applications").delete(a.id).execute();
+        }
+      }
+      showToast("Team disbanded", "info");
+    } else {
+      // Leave team
+      const team = await findById("teams", teamId);
+      if (!team) return;
+      const members = parseMembers(team.members).filter(m => (m.email || m) !== currentUser.email);
+      await wio.useRelation("teams").update(teamId, { ...team, members }).execute();
+      showToast("Left team", "info");
+    }
+    loadTeams();
+  } catch (err) {
+    showToast("Error leaving team: " + err.message, "error");
+  }
+};
+
+// ── Create Team ──
+document.getElementById("btn-create-team").addEventListener("click", () => {
+  wio.openModal("create-team-modal");
+});
+
+document.getElementById("create-team-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const teamName = document.getElementById("create-team-name").value.trim();
+  if (!teamName || !currentUser) return;
+
+  const team = {
+    name: teamName,
+    leader_email: currentUser.email,
+    cohort: currentUser.cohort,
+    members: [{ name: currentUser.name, email: currentUser.email, role: "Leader", avatar: currentUser.avatar || null }]
+  };
+  try {
+    await wio.useRelation("teams").insert([team]).execute();
+    showToast("Team created!", "success");
+    document.getElementById("create-team-modal").removeAttribute("open");
+    document.getElementById("create-team-form").reset();
+    loadTeams();
+  } catch (err) {
+    showToast("Error creating team: " + err.message, "error");
+  }
+});
+
+// ── Join Team ──
+window._joinTeam = async (teamId) => {
+  if (!currentUser) return;
+  try {
+    const team = await findById("teams", teamId);
+    if (!team) return;
+    const d = team;
+    const members = parseMembers(d.members);
+    if (members.length >= 7) {
+      showToast("This team is full (7/7)", "error");
+      return;
+    }
+    const myTeam = await getUserTeam(currentUser.email);
+    if (myTeam) {
+      showToast("You are already in a team. Ensure you leave your current team first.", "error");
+      return;
+    }
+    
+    // Add to applications relation
+    await wio.useRelation("applications").insert([{
+      type: "team_join",
+      team_id: teamId,
+      team_name: d.name,
+      applicant_name: currentUser.name,
+      applicant_email: currentUser.email,
+      applicant_avatar: currentUser.avatar || null
+    }]).execute();
+    // Emit WS event to notify leader
+    wio.ws.emit("team-join-request", {
+      team_id: teamId,
+      team_name: d.name,
+      leader_email: d.leader_email,
+      applicant_name: currentUser.name,
+      applicant_email: currentUser.email,
+      applicant_avatar: currentUser.avatar || null
+    });
+    showToast("Join request sent to " + d.name, "success");
+    try { wio.playSound("notification"); } catch {}
+  } catch (err) {
+    showToast("Error: " + err.message, "error");
+  }
+};
+
+// ── Manage Team (Leader) ──
+let managingTeamId = null;
+const manageOverlay = document.getElementById("manage-team-overlay");
+document.getElementById("close-manage-team").addEventListener("click", () => manageOverlay.classList.remove("open"));
+manageOverlay.addEventListener("click", (e) => { if (e.target === manageOverlay) manageOverlay.classList.remove("open"); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && manageOverlay.classList.contains("open")) manageOverlay.classList.remove("open"); });
+
+window._manageTeam = async (teamId) => {
+  managingTeamId = teamId;
+  document.getElementById("manage-team-title").textContent = "Manage Team";
+  document.getElementById("pending-requests").innerHTML = '<div class="loading"><span class="spinner"></span></div>';
+  document.getElementById("current-members").innerHTML = '';
+  manageOverlay.classList.add("open");
+
+  const allUsers = await wio.useRelation("users").select("*").execute();
+  const avatarMap = {};
+  if (allUsers) {
+    allUsers.forEach(u => {
+      const d = u.data || u;
+      if (d.email) avatarMap[d.email] = d.avatar;
+    });
+  }
+
+  // Load team data
+  try {
+    const team = await findById("teams", teamId);
+    if (team) {
+      const d = team;
+      document.getElementById("manage-team-title").textContent = "Manage: " + (d.name || "Team");
+      const members = parseMembers(d.members);
+      document.getElementById("current-members").innerHTML = members.map(m => {
+        const resolvedAvatar = avatarMap[m.email] || m.avatar;
+        const avatarHtml = resolvedAvatar 
+          ? `<img src="${resolvedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
+          : esc((m.name || "?").charAt(0).toUpperCase());
+        return `
+          <div class="member-row">
+            <div class="req-avatar">${avatarHtml}</div>
+            <span style="font-size:13px">${esc(m.name || m.email || "Member")}</span>
+            ${m.role === "Leader" ? '<span class="leader-badge">★ Leader</span>' : ''}
+          </div>
+        `;
+      }).join("") || '<p style="font-size:13px;color:var(--text-muted)">No members</p>';
+    }
+  } catch {}
+
+  // Load pending requests
+  try {
+    const apps = await wio.useRelation("applications").select("*").execute();
+    const pending = (apps || []).filter(a => {
+      return a.type === "team_join" && String(a.team_id) === String(teamId);
+    });
+    if (pending.length === 0) {
+      document.getElementById("pending-requests").innerHTML = '<p style="font-size:13px;color:var(--text-muted)">No pending requests</p>';
+    } else {
+      document.getElementById("pending-requests").innerHTML = pending.map(a => {
+        const resolvedAvatar = avatarMap[a.applicant_email] || a.applicant_avatar;
+        const avatarHtml = resolvedAvatar 
+          ? `<img src="${resolvedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
+          : esc((a.applicant_name || "?").charAt(0).toUpperCase());
+        return `
+          <div class="request-card" id="req-${a.id}">
+            <div class="req-avatar">${avatarHtml}</div>
+            <div class="req-info">
+              <div class="req-name">${esc(a.applicant_name || "Unknown")}</div>
+              <div class="req-email">${esc(a.applicant_email || "")}</div>
+            </div>
+            <div class="request-actions">
+              <button class="btn-accept" onclick="window._acceptRequest(${a.id}, ${teamId})">Accept</button>
+              <button class="btn-reject" onclick="window._rejectRequest(${a.id})">Reject</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+  } catch {
+    document.getElementById("pending-requests").innerHTML = '<p style="font-size:13px;color:var(--text-muted)">Could not load requests</p>';
+  }
+};
+
+// Accept join request
+window._acceptRequest = async (appId, teamId) => {
+  try {
+    // Get the application
+    const app = await findById("applications", appId);
+    if (!app) return;
+    const ad = app;
+
+    // Get the team
+    const team = await findById("teams", teamId);
+    if (!team) return;
+    const td = team;
+    const members = parseMembers(td.members);
+
+    if (members.length >= 7) {
+      showToast("Team is full (7/7)", "error");
+      return;
+    }
+
+    // Check if applicant got into another team in the meantime
+    const applicantTeam = await getUserTeam(ad.applicant_email);
+    if (applicantTeam) {
+      showToast(`${ad.applicant_name} is already in another team`, "error");
+      await wio.useRelation("applications").delete(appId).execute();
+      document.getElementById(`req-${appId}`).remove();
+      return;
+    }
+
+    // Add member
+    members.push({ 
+      name: ad.applicant_name, 
+      email: ad.applicant_email, 
+      role: "Member",
+      avatar: ad.applicant_avatar || null
+    });
+    await wio.useRelation("teams").update(team.id, { ...td, members }).execute();
+
+    // Delete the application
+    await wio.useRelation("applications").delete(appId).execute();
+
+    showToast(ad.applicant_name + " accepted!", "success");
+    try { wio.playSound("pop"); } catch {}
+
+    // Refresh the modal and team list
+    window._manageTeam(teamId);
+    loadTeams();
+  } catch (err) {
+    showToast("Error: " + err.message, "error");
+  }
+};
+
+// Reject join request
+window._rejectRequest = async (appId) => {
+  try {
+    await wio.useRelation("applications").delete(appId).execute();
+    showToast("Request rejected", "info");
+    const el = document.getElementById("req-" + appId);
+    if (el) el.remove();
+  } catch (err) {
+    showToast("Error: " + err.message, "error");
+  }
+};
+
+// ── Create Project (Partner only) ──
+document.getElementById("btn-create-project").addEventListener("click", () => {
+  wio.openModal("create-project-modal");
+});
+
+document.getElementById("create-project-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!currentUser) return;
+  const project = {
+    title: document.getElementById("create-project-title").value.trim(),
+    partner: document.getElementById("create-project-partner").value.trim(),
+    description: document.getElementById("create-project-desc").value.trim(),
+    tags: document.getElementById("create-project-tags").value.trim(),
+    cohort: currentUser.cohort,
+    owner_email: currentUser.email
+  };
+  try {
+    await wio.useRelation("projects").insert([project]).execute();
+    showToast("Project created!", "success");
+    document.getElementById("create-project-modal").removeAttribute("open");
+    document.getElementById("create-project-form").reset();
+    loadProjects();
+  } catch (err) {
+    showToast("Error creating project: " + err.message, "error");
+  }
+});
+
+// ── Manage Project (Owner) ──
+let managingProjectId = null;
+const manageProjectOverlay = document.getElementById("manage-project-overlay");
+document.getElementById("close-manage-project").addEventListener("click", () => manageProjectOverlay.classList.remove("open"));
+manageProjectOverlay.addEventListener("click", (e) => { if (e.target === manageProjectOverlay) manageProjectOverlay.classList.remove("open"); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && manageProjectOverlay.classList.contains("open")) manageProjectOverlay.classList.remove("open"); });
+
+window._manageProject = async (projectId) => {
+  managingProjectId = projectId;
+  document.getElementById("manage-project-title").textContent = "Manage Project";
+  document.getElementById("project-pending-requests").innerHTML = '<div class="loading"><span class="spinner"></span></div>';
+  document.getElementById("project-assigned-team").innerHTML = '';
+  manageProjectOverlay.classList.add("open");
+
+  const allUsers = await wio.useRelation("users").select("*").execute();
+  const avatarMap = {};
+  if (allUsers) {
+    allUsers.forEach(u => {
+      const d = u.data || u;
+      if (d.email) avatarMap[d.email] = d.avatar;
+    });
+  }
+
+  // Load project data
+  try {
+    const project = await findById("projects", projectId);
+    if (project) {
+      const d = project;
+      document.getElementById("manage-project-title").textContent = "Manage: " + (d.title || "Project");
+      
+      if (d.assigned_team_id) {
+        document.getElementById("project-assigned-team").innerHTML = `
+          <div class="member-row">
+            <span class="leader-badge" style="background:var(--accent-green);color:#000;border-color:var(--accent-green)">Assigned Team #${d.assigned_team_id}</span>
+          </div>`;
+      } else {
+        document.getElementById("project-assigned-team").innerHTML = '<p style="font-size:13px;color:var(--text-muted)">No team assigned yet</p>';
+      }
+    }
+  } catch {}
+
+  // Load team applications to project
+  try {
+    const apps = await wio.useRelation("applications").select("*").execute();
+    // In our system, project applications don't have a "type", they just have a project_id
+    const pending = (apps || []).filter(a => {
+      return a.project_id && String(a.project_id) === String(projectId);
+    });
+    if (pending.length === 0) {
+      document.getElementById("project-pending-requests").innerHTML = '<p style="font-size:13px;color:var(--text-muted)">No pending applications</p>';
+    } else {
+      document.getElementById("project-pending-requests").innerHTML = pending.map(a => {
+        const resolvedAvatar = avatarMap[a.leader_email] || a.applicant_avatar;
+        const avatarHtml = resolvedAvatar 
+          ? `<img src="${resolvedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
+          : esc((a.name || "?").charAt(0).toUpperCase());
+        return `
+          <div class="request-card" id="proj-req-${a.id}">
+            <div class="req-avatar">${avatarHtml}</div>
+            <div class="req-info">
+              <div class="req-name">${esc(a.name || "Unknown Team")}</div>
+              <div class="req-email">${esc(a.leader_email || "")}</div>
+            </div>
+            <div class="request-actions">
+              <button class="btn-accept" onclick="window._acceptProjectReq(${a.id}, ${projectId})">Accept</button>
+              <button class="btn-reject" onclick="window._rejectProjectReq(${a.id})">Reject</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+  } catch {
+    document.getElementById("project-pending-requests").innerHTML = '<p style="font-size:13px;color:var(--text-muted)">Could not load applications</p>';
+  }
+};
+
+window._acceptProjectReq = async (appId, projectId) => {
+  try {
+    const app = await findById("applications", appId);
+    if (!app) return;
+    
+    // Assign team to project
+    const project = await findById("projects", projectId);
+    if (!project) return;
+
+    await wio.useRelation("projects").update(projectId, { ...project, assigned_team_id: app.team_id }).execute();
+    
+    // Delete application
+    await wio.useRelation("applications").delete(appId).execute();
+    
+    showToast("Team accepted!", "success");
+    document.getElementById(`proj-req-${appId}`).remove();
+    manageProjectOverlay.classList.remove("open");
+    loadProjects();
+  } catch (err) {
+    showToast("Error accepting team: " + err.message, "error");
+  }
+};
+
+window._rejectProjectReq = async (appId) => {
+  try {
+    await wio.useRelation("applications").delete(appId).execute();
+    showToast("Application rejected", "info");
+    const el = document.getElementById(`proj-req-${appId}`);
+    if (el) el.remove();
+  } catch (err) {
+    showToast("Error rejecting: " + err.message, "error");
+  }
+};
+
+// ── Real-time ──
+function setupRealtime() {
+  wio.ws.on("new-application", (data) => {
+    showToast(`New application from ${data.name || "a student"}!`, "info");
+    try { wio.playSound("message"); } catch {}
+  });
+  wio.ws.on("team-join-request", (data) => {
+    if (currentUser && data.leader_email === currentUser.email) {
+      showToast(`${data.applicant_name} wants to join ${data.team_name}!`, "info");
+      try { wio.playSound("notification"); } catch {}
+    }
+  });
+}
+
+// ── Helpers ──
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+function parseMembers(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") { try { const p = JSON.parse(raw); return Array.isArray(p) ? p : []; } catch { return []; } }
+  return [];
+}
+
+async function findById(relation, id) {
+  const all = await wio.useRelation(relation).select("*").execute();
+  return (all || []).find(r => String(r.id) === String(id)) || null;
+}
+
+function showToast(msg, type = "info") {
+  const t = document.createElement("div");
+  t.className = `toast ${type}`;
+  if (type === "error") t.style.background = "rgba(239,68,68,0.9)";
+  t.textContent = msg;
+  toastContainer.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ── Boot ──
+init();
+</script>
+</body>
+</html>
