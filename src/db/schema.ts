@@ -54,9 +54,14 @@ async function createSiteFiles() {
       site_id INTEGER NOT NULL,
       s3_path TEXT NOT NULL UNIQUE,
       file_name TEXT NOT NULL,
+      hash TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
     );
+  `;
+  // Add hash column to existing databases that pre-date this migration
+  await sql`
+    ALTER TABLE site_files ADD COLUMN IF NOT EXISTS hash TEXT NOT NULL DEFAULT '';
   `;
 }
 

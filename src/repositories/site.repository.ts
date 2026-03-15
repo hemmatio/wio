@@ -66,3 +66,31 @@ export async function getAllSites(): Promise<Site[]> {
     ORDER BY created_at DESC;
   `;
 }
+
+export interface SiteWithStatus {
+  id: number;
+  name: string;
+  owner_id: number;
+  created_at: Date;
+  last_pushed_at: Date | null;
+  is_live: boolean;
+}
+
+export async function findSitesWithStatusByOwner(
+  ownerId: number,
+): Promise<SiteWithStatus[]> {
+  return await sql<SiteWithStatus[]>`
+    SELECT
+      s.id,
+      s.name,
+      s.owner_id,
+      s.created_at,
+      MAX(sf.created_at) AS last_pushed_at,
+      COUNT(sf.id) > 0 AS is_live
+    FROM sites s
+    LEFT JOIN site_files sf ON sf.site_id = s.id
+    WHERE s.owner_id = ${ownerId}
+    GROUP BY s.id, s.name, s.owner_id, s.created_at
+    ORDER BY COALESCE(MAX(sf.created_at), s.created_at) DESC;
+  `;
+}
