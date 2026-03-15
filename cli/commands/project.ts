@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, copyFile } from "fs/promises";
+import { mkdir, readFile, writeFile, copyFile, appendFile } from "fs/promises";
 import { join } from "path";
 import {
   printError,
@@ -9,21 +9,20 @@ import {
 import { describeError, formatError, getErrnoCode } from "../helpers/errors";
 import {
   readWioConfig,
+  writeWioConfig,
   CONFIG_FILE_NAME,
   type WioConfig,
 } from "../helpers/config";
-import { fetchWithAuth } from "../helpers/authentication";
+import { getAuthToken, fetchWithAuth } from "../helpers/authentication";
+import { msg } from "../helpers/messages";
 import { validateProjectName, getBaseName } from "../helpers/utils";
-import { styledInput } from "../helpers/input";
-import { API_URL, MAX_ARCHIVE_SIZE } from "../helpers/constants";
-import {
-  exists,
-  yamlStringify,
-  globFiles,
-  readFileAsBuffer,
-  createArchive,
-  getScriptDir,
-} from "../helpers/runtime";
+import { styledInput, prompt } from "../helpers/input";
+import { API_URL } from "../helpers/constants";
+import { exists, yamlStringify, getScriptDir } from "../helpers/runtime";
+
+// ---------------------------------------------------------------------------
+// wio init [name]
+// ---------------------------------------------------------------------------
 
 export async function runInit(args: string[]): Promise<void> {
   let projectName = args.find((a) => !a.startsWith("-")) ?? "";
@@ -111,77 +110,126 @@ export async function runInit(args: string[]): Promise<void> {
   }
 }
 
-export async function runPush(): Promise<void> {
-  const cwd = process.cwd();
-  let config;
-  try {
-    config = await readWioConfig();
-  } catch (err) {
-    printError(describeError(err));
+// ---------------------------------------------------------------------------
+// wio link <site-name>
+// ---------------------------------------------------------------------------
+
+export async function runLink(args: string[]): Promise<void> {
+  const siteName = args.find((a) => !a.startsWith("-")) ?? "";
+
+  if (!siteName) {
+    printError("Error: site name is required");
+    printError("Usage: wio link <site-name>");
     process.exit(1);
   }
 
-  if (!config.name) {
-    printError(`No name found in ${CONFIG_FILE_NAME}`);
-    process.exit(1);
-  }
-
-  if (!config.auth?.token) {
-    printError("You are not logged in. Run: wio login <user-tag>");
-    process.exit(1);
-  }
-
-  const projectName = config.name;
-
-  printInfo(`Pushing ${projectName} to remote...`);
-  printInfo(`Scanning project files...`);
-
-  const filePaths = await globFiles(cwd, "**/*");
-  const files: Record<string, ArrayBuffer> = {};
-
-  for (const path of filePaths) {
-    files[path] = await readFileAsBuffer(`${cwd}/${path}`);
-  }
-
-  const blob = await createArchive(files);
-
-  if (blob.size > MAX_ARCHIVE_SIZE) {
+  const validationError = validateProjectName(siteName);
+  if (validationError) {
+    printError(`Invalid site name "${siteName}"`);
     printError(
-      `Archive exceeds the ${MAX_ARCHIVE_SIZE / 1024 / 1024} MB limit`,
+      "Names must be 1–32 chars, lowercase letters, numbers, and hyphens only.",
     );
     process.exit(1);
   }
 
-  printInfo(`Sending to server...`);
-
-  const formData = new FormData();
-  formData.append("name", projectName);
-  formData.append("archive", blob, `${projectName}.tar.gz`);
-
-  try {
-    const response = await fetchWithAuth(`${API_URL}/api/site`, {
-      method: "POST",
-      body: formData,
-    });
-
-    const result = (await response.json()) as { site?: string; error?: string };
-    if (!response.ok) {
-      printError(
-        `Server error: ${response.status} ${result.error || response.statusText}`,
-      );
-      process.exit(1);
-    }
-
-    const urlLine =
-      typeof result.site === "string"
-        ? `\n  Live at: https://${result.site}.wio.onl`
-        : "";
-    printSuccess(`Push successful!${urlLine}`);
-  } catch (err) {
-    printError(describeError(err));
+  // Auth required before anything else
+  const token = await getAuthToken();
+  if (!token) {
+    msg.notLoggedIn();
     process.exit(1);
   }
+
+  const cwd = process.cwd();
+
+  if (await exists(`${cwd}/${CONFIG_FILE_NAME}`)) {
+    if (!process.stdin.isTTY) {
+      printError(`${CONFIG_FILE_NAME} already exists. Aborting.`);
+      process.exit(1);
+    }
+    const answer = await prompt(
+      `${CONFIG_FILE_NAME} already exists. Override? (y/N) `,
+    );
+    if (answer.toLowerCase() !== "y") {
+      printInfo("Aborted.");
+      process.exit(0);
+    }
+  }
+
+  printInfo(`Linking to ${siteName}...`);
+  printInfo("");
+
+  // Fetch manifest — proves site exists and caller is the owner
+  let remoteFiles: Record<string, string>;
+  try {
+    const response = await fetchWithAuth(
+      `${API_URL}/api/site/${siteName}/manifest`,
+    );
+    if (response.status === 404) {
+      printError(`Site "${siteName}" not found`);
+      printError("Run wio init <name> to create it.");
+      process.exit(1);
+    }
+    if (response.status === 403) {
+      printError(`You do not own site "${siteName}"`);
+      process.exit(1);
+    }
+    if (!response.ok) {
+      printError(`Server error: ${response.status}`);
+      process.exit(1);
+    }
+    const body = (await response.json()) as { files: Record<string, string> };
+    remoteFiles = body.files ?? {};
+  } catch {
+    msg.networkError();
+    process.exit(1);
+  }
+
+  // Write complete wio.yaml: name + auth + manifest
+  const config: WioConfig = {
+    name: siteName,
+    auth: { token },
+    manifest: { files: remoteFiles },
+  };
+  await writeWioConfig(config);
+  printSuccess(`  ✓ ${CONFIG_FILE_NAME} created`);
+  printSuccess(`  ✓ project linked`);
+
+  // Create agent instruction files from the sample
+  try {
+    const scriptDir = getScriptDir(import.meta);
+    const agentsMd = await readFile(`${scriptDir}/../AGENTS.sample.md`);
+    await writeFile(`${cwd}/AGENTS.md`, agentsMd);
+    await copyFile(`${cwd}/AGENTS.md`, `${cwd}/CLAUDE.md`);
+    await copyFile(`${cwd}/AGENTS.md`, `${cwd}/GEMINI.md`);
+    printSuccess(`  ✓ AGENTS.md, CLAUDE.md, GEMINI.md created`);
+  } catch {
+    // Non-fatal: sample file may not be present in all install methods
+  }
+
+  // Append wio.yaml to .gitignore if inside a git repo
+  if (await exists(`${cwd}/.git`)) {
+    const gitignorePath = `${cwd}/.gitignore`;
+    let alreadyIgnored = false;
+    if (await exists(gitignorePath)) {
+      const content = await readFile(gitignorePath, "utf8");
+      alreadyIgnored = content
+        .split("\n")
+        .some((l) => l.trim() === CONFIG_FILE_NAME);
+    }
+    if (!alreadyIgnored) {
+      await appendFile(gitignorePath, `\n${CONFIG_FILE_NAME}\n`);
+      printSuccess(`  ✓ ${CONFIG_FILE_NAME} added to .gitignore`);
+    }
+  }
+
+  printInfo("");
+  printInfo(`  Next →  wio pull`);
+  printInfo(`          wio push`);
 }
+
+// ---------------------------------------------------------------------------
+// wio status
+// ---------------------------------------------------------------------------
 
 export async function runStatus(): Promise<void> {
   const cwd = process.cwd();

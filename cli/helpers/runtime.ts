@@ -66,6 +66,61 @@ export async function readFileAsBuffer(filePath: string): Promise<ArrayBuffer> {
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 }
 
+export async function readArchiveFiles(
+  archiveBuffer: ArrayBuffer,
+): Promise<Map<string, ArrayBuffer>> {
+  if (isBun) {
+    const Bun = (globalThis as Record<string, BunGlobal>).Bun;
+    const archive = new Bun.Archive(archiveBuffer);
+    const blobFiles = await archive.files();
+    const result = new Map<string, ArrayBuffer>();
+    for (const [path, blob] of blobFiles.entries()) {
+      result.set(path, await blob.arrayBuffer());
+    }
+    return result;
+  }
+  const tar = await import("tar");
+  const {
+    writeFile,
+    readFile,
+    mkdir: mkd,
+    rm,
+    readdir,
+  } = await import("fs/promises");
+  const { join, relative } = await import("path");
+  const { randomUUID } = await import("crypto");
+  const os = await import("os");
+  const tmpDir = join(os.tmpdir(), `wio-read-${randomUUID()}`);
+  const tmpFile = join(tmpDir, "archive.tar.gz");
+  const extractDir = join(tmpDir, "extracted");
+  try {
+    await mkd(extractDir, { recursive: true });
+    await writeFile(tmpFile, Buffer.from(archiveBuffer));
+    await tar.extract({ cwd: extractDir, file: tmpFile });
+    const result = new Map<string, ArrayBuffer>();
+    const entries = await readdir(extractDir, {
+      recursive: true,
+      withFileTypes: true,
+    });
+    for (const entry of entries) {
+      if (entry.isFile()) {
+        const full = join(
+          entry.parentPath ?? (entry as unknown as { path: string }).path,
+          entry.name,
+        );
+        const buf = await readFile(full);
+        result.set(
+          relative(extractDir, full),
+          buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength),
+        );
+      }
+    }
+    return result;
+  } finally {
+    await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
 export async function createArchive(
   files: Record<string, ArrayBuffer>,
 ): Promise<Blob> {

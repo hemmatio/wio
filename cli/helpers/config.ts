@@ -7,6 +7,7 @@ export const CONFIG_FILE_NAME = "wio.yaml";
 export type WioConfig = {
   name?: string;
   auth?: { token?: string; tag?: string };
+  manifest?: { files: Record<string, string> };
 };
 
 export async function readWioConfig(): Promise<WioConfig> {

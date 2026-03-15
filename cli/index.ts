@@ -3,7 +3,8 @@ import { formatError } from "./helpers/errors";
 import { wantsHelp } from "./helpers/utils";
 import { getCliArgs } from "./helpers/runtime";
 import { runLogin, runLogout, runRegister } from "./commands/auth";
-import { runInit, runPush, runStatus } from "./commands/project";
+import { runInit, runLink, runStatus } from "./commands/project";
+import { runPush, runPull, runDiff, runList } from "./commands/deploy";
 import { showHelp, showCommandHelp, runVersion } from "./commands/misc";
 
 async function runCommand(cmd: string, args: string[]): Promise<boolean> {
@@ -31,13 +32,6 @@ async function runCommand(cmd: string, args: string[]): Promise<boolean> {
     case "logout":
       await runLogout();
       break;
-    case "push":
-      if (wantsHelp(args)) {
-        await showCommandHelp("push");
-      } else {
-        await runPush();
-      }
-      break;
     case "init":
       if (wantsHelp(args)) {
         await showCommandHelp("init");
@@ -45,11 +39,46 @@ async function runCommand(cmd: string, args: string[]): Promise<boolean> {
         await runInit(args);
       }
       break;
+    case "link":
+      if (wantsHelp(args)) {
+        await showCommandHelp("link");
+      } else {
+        await runLink(args);
+      }
+      break;
     case "status":
       if (wantsHelp(args)) {
         await showCommandHelp("status");
       } else {
         await runStatus();
+      }
+      break;
+    case "push":
+      if (wantsHelp(args)) {
+        await showCommandHelp("push");
+      } else {
+        await runPush();
+      }
+      break;
+    case "pull":
+      if (wantsHelp(args)) {
+        await showCommandHelp("pull");
+      } else {
+        await runPull();
+      }
+      break;
+    case "diff":
+      if (wantsHelp(args)) {
+        await showCommandHelp("diff");
+      } else {
+        await runDiff();
+      }
+      break;
+    case "list":
+      if (wantsHelp(args)) {
+        await showCommandHelp("list");
+      } else {
+        await runList(args);
       }
       break;
     default:
