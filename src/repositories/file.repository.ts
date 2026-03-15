@@ -5,6 +5,7 @@ export interface SiteFile {
   site_id: number;
   s3_path: string;
   file_name: string;
+  hash: string;
   created_at: Date;
 }
 
@@ -19,11 +20,12 @@ export async function insertSiteFile(
   siteId: number,
   s3Path: string,
   fileName: string,
+  hash: string,
 ): Promise<SiteFile | null> {
   const result = await sql<SiteFile[]>`
-    INSERT INTO site_files (site_id, s3_path, file_name)
-    VALUES (${siteId}, ${s3Path}, ${fileName})
-    RETURNING id, site_id, s3_path, file_name, created_at;
+    INSERT INTO site_files (site_id, s3_path, file_name, hash)
+    VALUES (${siteId}, ${s3Path}, ${fileName}, ${hash})
+    RETURNING id, site_id, s3_path, file_name, hash, created_at;
   `;
 
   return result[0] ?? null;
