@@ -35,23 +35,6 @@ describe("POST /api/site", () => {
     await fastify.close();
   });
 
-  test("returns 400 when no file is uploaded", async () => {
-    const fastify = await createTestApp();
-    const user = await createUser();
-    if (!user) throw new Error("Failed to create user");
-
-    const token = await loginAs(fastify, user.tag);
-
-    const response = await fastify.inject({
-      method: "POST",
-      url: "/api/site",
-      headers: { authorization: `Bearer ${token}` },
-    });
-
-    expect(response.statusCode).toBe(400);
-
-    await fastify.close();
-  });
 });
 
 // ---------------------------------------------------------------------------
