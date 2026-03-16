@@ -21,7 +21,7 @@ function refOp(op: string) {
 }
 
 function refJsonCol(col: string) {
-  if (col === "id" || col === "created_at") {
+  if (col === "id") {
     return col;
   }
 
@@ -95,7 +95,7 @@ export function buildSelectQuery(
     ? "data, id"
     : payload.select
         .map((col) => {
-          if (col === "id" || col === "created_at") {
+          if (col === "id") {
             return `${col} AS "${col}"`;
           }
           return `data->>'${col}' AS "${col}"`;
@@ -111,10 +111,7 @@ export function buildSelectQuery(
 
   if (payload.order_by && payload.order_by.length > 0) {
     const orderParts = payload.order_by.map((o) => {
-      const colExpr =
-        o.column === "id" || o.column === "created_at"
-          ? o.column
-          : `data->'${o.column}'`;
+      const colExpr = o.column === "id" ? o.column : `data->'${o.column}'`;
       return `${colExpr} ${o.order.toUpperCase() === "DESC" ? "DESC" : "ASC"}`;
     });
     query += ` ORDER BY ${orderParts.join(", ")}`;

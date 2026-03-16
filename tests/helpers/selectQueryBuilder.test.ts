@@ -102,17 +102,16 @@ describe("buildSelectQuery", () => {
     );
   });
 
-  test("handles created_at and operator edge cases like like, neq, lt, gte", () => {
+  test("handles operator edge cases like like, neq, lt, gte", () => {
     const result = buildWhereClause({
       and: [
-        { created_at: { gte: "2024-01-01" } },
         { name: { like: "%test%" } },
         { status: { neq: "deleted" } },
         { count: { lt: 5 } },
       ],
     });
     expect(result).toBe(
-      "((created_at >= '2024-01-01') AND (data->>'name' LIKE '%test%') AND (data->>'status' != 'deleted') AND ((data->>'count')::numeric < 5))",
+      "((data->>'name' LIKE '%test%') AND (data->>'status' != 'deleted') AND ((data->>'count')::numeric < 5))",
     );
   });
 
