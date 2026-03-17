@@ -219,6 +219,10 @@ wio-modal::part(modal){background:var(--bg-card);border:1px solid var(--border-c
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
 ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2)}
+
+/* ── SEARCH ── */
+.search-input{width:100%;padding:12px 16px 12px 40px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-input) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%239CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>') no-repeat 14px center;color:var(--text-main);font-family:inherit;font-size:14px;outline:none;transition:border-color .2s;margin-bottom:20px}
+.search-input:focus{border-color:rgba(0,42,92,.6)}
 </style>
 </head>
 <body>
@@ -300,11 +304,11 @@ wio-modal::part(modal){background:var(--bg-card);border:1px solid var(--border-c
       </div>
       <div class="nav-item" data-tab="teams">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-        Teams
+        All Teams
       </div>
-      <div class="nav-item" data-tab="settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        Settings
+      <div class="nav-item" data-tab="myteam">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        My Team
       </div>
       <div class="nav-item" data-tab="admin" id="nav-admin" style="display:none">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -364,37 +368,74 @@ wio-modal::part(modal){background:var(--bg-card);border:1px solid var(--border-c
     <div class="content">
       <!-- PROJECTS TAB -->
       <div class="tab-content active" id="projects-tab">
-        <div class="tab-header" id="projects-header">
-          <h3>Projects</h3>
-          <button class="btn-create-team" id="btn-create-project" style="display:none;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Create Project
-          </button>
+        <div class="tab-header" id="projects-header" style="flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+            <h3>Browse Projects</h3>
+            <button class="btn-create-team" id="btn-create-project" style="display:none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Create Project
+            </button>
+          </div>
+          <p style="color:var(--text-muted);font-size:14px;margin-bottom:4px;">Find the perfect project that matches your skills and interests</p>
+
+          <div style="display:flex;background:var(--bg-hover);border-radius:10px;padding:4px;margin-bottom:12px;width:fit-content">
+            <div class="projects-toggle-tab active" data-view="browse" style="padding:8px 16px;font-size:13px;font-weight:600;color:var(--text-main);cursor:pointer;border-radius:8px;transition:background .2s,color .2s;background:var(--bg-card);">Browse Projects</div>
+            <div class="projects-toggle-tab" data-view="applications" style="padding:8px 16px;font-size:13px;font-weight:600;color:var(--text-muted);cursor:pointer;border-radius:8px;transition:background .2s,color .2s;">My Applications</div>
+          </div>
+
+          <input type="text" id="project-search" class="search-input" placeholder="Search projects by title, partner, or description..." style="margin-bottom:0;" />
         </div>
-        <div class="project-grid" id="project-grid">
-          <div class="loading"><span class="spinner"></span> Loading projects…</div>
+        <div id="projects-browse-view">
+          <div class="project-grid" id="project-grid">
+            <div class="loading"><span class="spinner"></span> Loading projects…</div>
+          </div>
+        </div>
+        <div id="projects-applications-view" style="display:none;">
+          <div class="team-list" id="my-project-applications-list">
+            <div class="loading"><span class="spinner"></span> Loading applications…</div>
+          </div>
         </div>
       </div>
 
       <!-- TEAMS TAB -->
       <div class="tab-content" id="teams-tab">
-        <div class="tab-header">
-          <h3>Teams</h3>
-          <button class="btn-create-team" id="btn-create-team">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            Create Team
-          </button>
+        <div class="tab-header" style="flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:24px;">
+          <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+            <h3>Browse Teams</h3>
+            <button class="btn-create-team" id="btn-create-team">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Create Team
+            </button>
+          </div>
+          <p style="color:var(--text-muted);font-size:14px;margin-bottom:12px;">Find a team to join or create your own team</p>
+
+          <div style="display:flex;background:var(--bg-hover);border-radius:10px;padding:4px;margin-bottom:12px;width:fit-content">
+            <div class="teams-toggle-tab active" data-view="browse" style="padding:8px 16px;font-size:13px;font-weight:600;color:var(--text-main);cursor:pointer;border-radius:8px;transition:background .2s,color .2s;background:var(--bg-card);">Browse Teams</div>
+            <div class="teams-toggle-tab" data-view="applications" style="padding:8px 16px;font-size:13px;font-weight:600;color:var(--text-muted);cursor:pointer;border-radius:8px;transition:background .2s,color .2s;">My Applications</div>
+          </div>
+          
+          <input type="text" id="team-search" class="search-input" placeholder="Search teams by name or leader..." style="margin-bottom:0;" />
         </div>
-        <div class="team-list" id="team-list">
-          <div class="loading"><span class="spinner"></span> Loading teams…</div>
+        <div id="teams-browse-view">
+          <div class="team-list" id="team-list">
+            <div class="loading"><span class="spinner"></span> Loading teams…</div>
+          </div>
+        </div>
+        <div id="teams-applications-view" style="display:none;">
+          <div class="team-list" id="my-applications-list">
+            <div class="loading"><span class="spinner"></span> Loading applications…</div>
+          </div>
         </div>
       </div>
 
-      <!-- SETTINGS TAB -->
-      <div class="tab-content" id="settings-tab">
-        <div class="empty-state">
-          <div class="icon">⚙️</div>
-          <p>Settings coming soon.</p>
+      <!-- MY TEAM TAB -->
+      <div class="tab-content" id="myteam-tab">
+        <div class="tab-header" style="flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:24px;">
+          <h3>My Team</h3>
+          <p style="color:var(--text-muted);font-size:14px;margin-bottom:4px;">Your team information and matched project</p>
+        </div>
+        <div id="myteam-content">
+          <div class="loading"><span class="spinner"></span> Loading team…</div>
         </div>
       </div>
 
@@ -532,13 +573,49 @@ wio-modal::part(modal){background:var(--bg-card);border:1px solid var(--border-c
         <label>Partner / Organization Name</label>
         <input type="text" id="create-project-partner" placeholder="Who is sponsoring this project?" required/>
       </div>
-      <div class="form-group">
-        <label>Description (Markdown supported)</label>
-        <textarea id="create-project-desc" placeholder="Describe the problem, requirements, data..." required></textarea>
+      <div style="display:flex;gap:12px;margin-bottom:18px">
+        <div style="flex:1">
+          <label style="display:block;font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:6px">Stage</label>
+          <select class="login-input" id="create-project-stage">
+            <option value="IDEA">IDEA</option>
+            <option value="RESEARCH">RESEARCH</option>
+            <option value="DEVELOPMENT">DEVELOPMENT</option>
+            <option value="PROTOTYPE">PROTOTYPE</option>
+            <option value="ACTIVE">ACTIVE</option>
+          </select>
+        </div>
+        <div style="flex:1">
+          <label style="display:block;font-size:12px;font-weight:500;color:var(--text-muted);margin-bottom:6px">Difficulty</label>
+          <select class="login-input" id="create-project-difficulty">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+          </select>
+        </div>
       </div>
       <div class="form-group">
-        <label>Tags</label>
-        <input type="text" id="create-project-tags" placeholder="e.g. Python, React, NLP (comma-separated)" />
+        <label>Project Type</label>
+        <input type="text" id="create-project-type" placeholder="e.g. Web Application (Backend + Frontend)" />
+      </div>
+      <div class="form-group">
+        <label>Scope & Impact (Markdown)</label>
+        <textarea id="create-project-desc" placeholder="Overview, users, expected functionality..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Technical Context (Markdown)</label>
+        <textarea id="create-project-tech" placeholder="How will it be built? Tech stack, dependencies..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Project Resources (Markdown)</label>
+        <textarea id="create-project-resources" placeholder="Links to datasets, APIs, docs..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Legal & Ownership (Markdown)</label>
+        <textarea id="create-project-legal" placeholder="Publishing rights, NDA requirements..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Instructor Notes (Markdown)</label>
+        <textarea id="create-project-notes" placeholder="Notes for students..."></textarea>
       </div>
       <button type="submit" class="btn-submit">Create Project</button>
     </form>
@@ -776,6 +853,206 @@ document.querySelectorAll(".nav-item[data-tab]").forEach(item => {
   });
 });
 
+document.querySelectorAll(".teams-toggle-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".teams-toggle-tab").forEach(t => {
+      t.classList.remove("active");
+      t.style.background = "transparent";
+      t.style.color = "var(--text-muted)";
+    });
+    tab.classList.add("active");
+    tab.style.background = "var(--bg-card)";
+    tab.style.color = "var(--text-main)";
+
+    if (tab.dataset.view === "browse") {
+      document.getElementById("teams-browse-view").style.display = "block";
+      document.getElementById("teams-applications-view").style.display = "none";
+      document.getElementById("team-search").style.display = "block";
+    } else {
+      document.getElementById("teams-browse-view").style.display = "none";
+      document.getElementById("teams-applications-view").style.display = "block";
+      document.getElementById("team-search").style.display = "none";
+      loadMyApplications();
+    }
+  });
+});
+
+document.querySelectorAll(".projects-toggle-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".projects-toggle-tab").forEach(t => {
+      t.classList.remove("active");
+      t.style.background = "transparent";
+      t.style.color = "var(--text-muted)";
+    });
+    tab.classList.add("active");
+    tab.style.background = "var(--bg-card)";
+    tab.style.color = "var(--text-main)";
+
+    if (tab.dataset.view === "browse") {
+      document.getElementById("projects-browse-view").style.display = "block";
+      document.getElementById("projects-applications-view").style.display = "none";
+      document.getElementById("project-search").style.display = "block";
+    } else {
+      document.getElementById("projects-browse-view").style.display = "none";
+      document.getElementById("projects-applications-view").style.display = "block";
+      document.getElementById("project-search").style.display = "none";
+      loadMyProjectApplications();
+    }
+  });
+});
+
+async function loadMyProjectApplications() {
+  if (!currentUser) return;
+  const listEl = document.getElementById("my-project-applications-list");
+  listEl.innerHTML = '<div class="loading"><span class="spinner"></span> Loading applications…</div>';
+  
+  try {
+    const myTeam = await getUserTeam(currentUser.email);
+    if (!myTeam) {
+      listEl.innerHTML = `
+        <div style="border:1px solid var(--border-color);border-radius:12px;padding:80px 20px;text-align:center;background:#0a0a0a;">
+          <div style="margin-bottom:16px;color:var(--text-muted);display:flex;justify-content:center;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+          </div>
+          <h3 style="font-size:16px;font-weight:600;margin-bottom:8px">No Team Yet</h3>
+          <p style="font-size:14px;color:var(--text-muted)">You need to be in a team to apply for projects. Head over to the Teams tab!</p>
+        </div>
+      `;
+      return;
+    }
+
+    const apps = await wio.useRelation("applications").select("*").execute();
+    const allProjects = await wio.useRelation("projects").select("*").execute();
+
+    // Check if team is assigned to any project
+    const assignedProject = (allProjects || []).find(p => p.assigned_team_id == myTeam.id);
+    let assignedHtml = "";
+    if (assignedProject) {
+      assignedHtml = `
+        <div style="border: 1px solid var(--accent-green); background: rgba(34,197,94,0.05); border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+          <div style="display:flex; align-items:center; gap: 12px; margin-bottom: 12px;">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--accent-green); display: flex; align-items: center; justify-content: center; color: #000;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </div>
+            <h3 style="color: var(--accent-green); font-size: 18px; font-weight: 700; margin: 0;">Project Assigned!</h3>
+          </div>
+          <p style="font-size: 14px; color: var(--text-main); margin-bottom: 16px;">Your team has been successfully matched with a project.</p>
+          <div style="background: var(--bg-card); border: 1px solid rgba(34,197,94,0.3); border-radius: 10px; padding: 16px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">Assigned Project</span>
+              <div style="font-size: 15px; font-weight: 600; margin-top: 4px;">${esc(assignedProject.title || "Untitled Project")}</div>
+            </div>
+            <button class="btn-view" style="border-color: var(--accent-green); color: var(--accent-green);" onclick="window._viewProject('${assignedProject.id}')">View Details</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // A project application will have project_id defined, and team_id equal to the user's team id
+    const myProjApps = (apps || []).filter(a => a.project_id && String(a.team_id) === String(myTeam.id));
+    
+    if (myProjApps.length === 0 && !assignedProject) {
+      listEl.innerHTML = `
+        <div style="border:1px solid var(--border-color);border-radius:12px;padding:80px 20px;text-align:center;background:#0a0a0a;">
+          <div style="margin-bottom:16px;color:var(--text-muted);display:flex;justify-content:center;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+          </div>
+          <h3 style="font-size:16px;font-weight:600;margin-bottom:8px">No Project Applications Yet</h3>
+          <p style="font-size:14px;color:var(--text-muted)">Your team hasn't applied to any projects yet. Browse projects and apply to one!</p>
+        </div>
+      `;
+    } else {
+      let appsHtml = "";
+      if (myProjApps.length > 0) {
+        appsHtml = `
+          <h4 style="font-size:12px;text-transform:uppercase;color:var(--text-muted);letter-spacing:1px;margin-bottom:12px">Pending Applications</h4>
+        ` + myProjApps.map(a => {
+          const p = (allProjects || []).find(proj => proj.id == a.project_id);
+          const pData = p ? (p.data || p) : null;
+          const projTitle = pData ? (pData.title || "Untitled Project") : "Unknown Project";
+          const isLeader = myTeam.leader_email === currentUser.email;
+
+          return `
+            <div class="team-card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+              <div class="team-info">
+                <h4 style="margin-bottom:4px">Applied to: ${esc(projTitle)}</h4>
+                <p style="color:var(--accent-green)">Pending Review</p>
+              </div>
+              <div style="display:flex; gap:12px; align-items:center;">
+                ${p ? `<button class="btn-view" onclick="window._viewProject('${p.id}')">View Details</button>` : ''}
+                ${isLeader ? `<button class="btn-reject" onclick="window._cancelProjApplication(${a.id})">Cancel Application</button>` : `<span style="font-size:11px;color:var(--text-muted)">Only the leader can cancel</span>`}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      
+      listEl.innerHTML = assignedHtml + appsHtml;
+    }
+  } catch (err) {
+    listEl.innerHTML = `<div class="empty-state"><p>Could not load project applications.</p></div>`;
+  }
+}
+
+window._cancelProjApplication = async (id) => {
+  try {
+    await wio.useRelation("applications").delete(id).execute();
+    showToast("Project application cancelled", "info");
+    loadMyProjectApplications();
+  } catch (err) {
+    showToast("Error cancelling: " + err.message, "error");
+  }
+};
+
+async function loadMyApplications() {
+  if (!currentUser) return;
+  const listEl = document.getElementById("my-applications-list");
+  listEl.innerHTML = '<div class="loading"><span class="spinner"></span> Loading applications…</div>';
+  try {
+    const apps = await wio.useRelation("applications").select("*").execute();
+    const myApps = (apps || []).filter(a => a.type === "team_join" && a.applicant_email === currentUser.email);
+    
+    if (myApps.length === 0) {
+      listEl.innerHTML = `
+        <div style="border:1px solid var(--border-color);border-radius:12px;padding:80px 20px;text-align:center;background:#0a0a0a;">
+          <div style="margin-bottom:16px;color:var(--text-muted);display:flex;justify-content:center;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>
+          </div>
+          <h3 style="font-size:16px;font-weight:600;margin-bottom:8px">No Applications Yet</h3>
+          <p style="font-size:14px;color:var(--text-muted)">You haven't applied to any teams yet. Browse teams and apply to join one!</p>
+        </div>
+      `;
+    } else {
+      const allTeams = await wio.useRelation("teams").select("*").execute();
+      listEl.innerHTML = myApps.map(a => {
+        const t = (allTeams || []).find(team => team.id == a.team_id);
+        const teamName = t ? (t.name || "Unknown Team") : (a.team_name || "Unknown Team");
+        return `
+          <div class="team-card" style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="team-info">
+              <h4 style="margin-bottom:4px">Applied to: ${esc(teamName)}</h4>
+              <p style="color:var(--accent-green)">Pending</p>
+            </div>
+            <button class="btn-reject" onclick="window._cancelApplication(${a.id})">Cancel Application</button>
+          </div>
+        `;
+      }).join("");
+    }
+  } catch (err) {
+    listEl.innerHTML = `<div class="empty-state"><p>Could not load applications.</p></div>`;
+  }
+}
+
+window._cancelApplication = async (id) => {
+  try {
+    await wio.useRelation("applications").delete(id).execute();
+    showToast("Application cancelled", "info");
+    loadMyApplications();
+  } catch (err) {
+    showToast("Error cancelling: " + err.message, "error");
+  }
+};
+
 // ── Cohorts ──
 async function loadCohorts() {
   const defaultCohorts = [{ name: "CSC301" }, { name: "CSC309" }];
@@ -999,12 +1276,41 @@ async function loadProjects() {
       const partner = d.partner || d.organization || "Community Partner";
       const isOwner = currentUser && d.owner_email === currentUser.email;
       const assignedTeam = d.assigned_team_id ? true : false;
+      
+      const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Jan 15, 2026';
+      
+      let descSnippet = d.description || "";
+      descSnippet = descSnippet.replace(/[#*`_\[\]]/g, '').substring(0, 150);
+      if ((d.description || "").length > 150) descSnippet += "...";
+
+      const searchableText = `${title} ${partner} ${d.description || ""} ${d.project_type || ""} ${d.stage || ""}`.replace(/"/g, '&quot;');
+
       return `
-        <div class="card" style="animation-delay:${i * 60}ms" data-id="${p.id}">
-          <h3>${esc(title)}</h3>
-          <p class="partner">${esc(partner)}</p>
-          <div class="card-footer">
-            <span class="badge-open"><span class="dot" style="${assignedTeam ? 'background:#ef4444' : ''}"></span> ${assignedTeam ? 'Assigned' : 'Open'}</span>
+        <div class="card project-card-item" data-search="${searchableText.toLowerCase()}" style="animation-delay:${i * 60}ms; display:flex; flex-direction:column; gap:12px;" data-id="${p.id}">
+          <div>
+            <h3 style="margin-bottom:8px;font-size:18px">${esc(title)}</h3>
+            <div style="display:flex;gap:6px;margin-bottom:12px;">
+              <span class="badge-open"><span class="dot" style="${assignedTeam ? 'background:#ef4444' : ''}"></span> ${assignedTeam ? 'Assigned' : 'Open'}</span>
+              ${d.difficulty ? `<span style="font-size:11px;font-weight:500;background:rgba(255,255,255,0.06);padding:4px 8px;border-radius:999px;">${esc(d.difficulty)}</span>` : ''}
+            </div>
+            <p class="partner" style="font-weight:600;color:var(--text-main);margin-bottom:8px;">${esc(partner)}</p>
+            <p style="font-size:13px;color:var(--text-muted);line-height:1.5;margin-bottom:12px;">${esc(descSnippet)}</p>
+            
+            ${d.project_type ? `
+              <div style="margin-bottom:12px;">
+                <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Project Type</div>
+                <div style="font-size:12px;background:rgba(255,255,255,0.06);display:inline-block;padding:4px 8px;border-radius:6px;">${esc(d.project_type)}</div>
+              </div>
+            ` : ''}
+            
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted);margin-top:auto;">
+              ${d.stage ? `<span style="font-weight:600;letter-spacing:0.5px">${esc(d.stage)}</span>` : '<span></span>'}
+              <span>Posted ${dateStr}</span>
+            </div>
+          </div>
+
+          <div class="card-footer" style="margin-top:auto;padding-top:16px;border-top:1px solid var(--border-color);">
+            <div style="flex:1"></div>
             ${isOwner 
               ? `<button class="btn-manage" onclick="window._manageProject('${p.id}')">Manage</button>` 
               : `<button class="btn-view" onclick="window._viewProject('${p.id}')">View Details</button>`
@@ -1012,6 +1318,7 @@ async function loadProjects() {
           </div>
         </div>`;
     }).join("");
+    applyProjectSearch();
   } catch {
     projectGrid.innerHTML = `<div class="empty-state"><div class="icon">📂</div><p>No projects yet. Create some in the database!</p></div>`;
   }
@@ -1030,11 +1337,56 @@ window._viewProject = async (id) => {
     if (!p) throw new Error("not found");
     const d = p;
     modalTitle.textContent = d.title || "Project Details";
-    if (d.description) {
-      modalBody.innerHTML = await wio.renderMarkdown(d.description);
-    } else {
-      modalBody.innerHTML = `<p>${esc(d.partner || "No description available.")}</p>`;
+    
+    let html = `
+      <div style="display:flex;gap:8px;margin-bottom:24px;font-size:12px;font-weight:600;color:var(--text-main);align-items:center;flex-wrap:wrap">
+        <span style="background:${d.assigned_team_id ? '#ef4444' : 'var(--accent-green)'};color:${d.assigned_team_id ? '#fff' : '#000'};padding:4px 10px;border-radius:999px;">${d.assigned_team_id ? 'Assigned' : 'Open'}</span>
+        ${d.stage ? `<span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:999px">${esc(d.stage)}</span>` : ''}
+        ${d.difficulty ? `<span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:999px">${esc(d.difficulty)}</span>` : ''}
+        ${d.project_type ? `<span style="background:rgba(255,255,255,0.1);padding:4px 10px;border-radius:999px">${esc(d.project_type)}</span>` : ''}
+      </div>
+    `;
+
+    if (d.description) html += await wio.renderMarkdown(d.description);
+    else html += `<p>${esc(d.partner || "No description available.")}</p>`;
+    
+    if (d.technical_context) {
+      html += `<div style="margin-top:24px;">` + await wio.renderMarkdown(d.technical_context) + `</div>`;
     }
+
+    if (d.project_resources !== undefined) {
+      const content = d.project_resources ? await wio.renderMarkdown(d.project_resources) : '';
+      html += `
+        <div style="margin-top:24px;background:#161616;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;">
+          <h4 style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#fff;margin-bottom:12px">Project Resources</h4>
+          ${content}
+        </div>
+      `;
+    }
+
+    if (d.legal_ownership !== undefined) {
+      const content = d.legal_ownership ? await wio.renderMarkdown(d.legal_ownership) : '';
+      html += `
+        <div style="margin-top:16px;background:#161616;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;">
+          <h4 style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#fff;margin-bottom:12px">Legal & Ownership</h4>
+          ${content}
+        </div>
+      `;
+    }
+
+    if (d.instructor_notes !== undefined) {
+      const content = d.instructor_notes ? await wio.renderMarkdown(d.instructor_notes) : '';
+      html += `
+        <div style="margin-top:16px;background:#161616;border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;">
+          <h4 style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#fff;margin-bottom:12px">Instructor Notes</h4>
+          ${d.difficulty ? `<div style="margin-bottom:12px;font-size:13px;display:flex;align-items:center;gap:6px"><span style="color:#fff">Difficulty:</span> <span style="background:rgba(255,255,255,0.08);padding:2px 8px;border-radius:999px;font-size:11px">${esc(d.difficulty)}</span></div>` : ''}
+          ${content}
+        </div>
+      `;
+    }
+
+    modalBody.innerHTML = html;
+
     // Only show apply button if project is open, user is NOT the owner, AND project is in user's home cohort
     const isOwner = currentUser && d.owner_email === currentUser.email;
     const isMyCohort = currentUser && d.cohort === currentUser.cohort;
@@ -1151,45 +1503,32 @@ async function loadTeams() {
 
     if (!teams || teams.length === 0) {
       teamList.innerHTML = `<div class="empty-state"><div class="icon">👥</div><p>No teams yet. Create one!</p></div>`;
-      return;
-    }
-    
-    // Render My Team first, then others
-    let html = "";
-    if (myTeam) {
-      const isLeader = myTeam.leader_email === currentUser.email;
-      
-      // Look for assigned project
-      let assignedProjectHtml = "";
-      try {
-        const allProjects = await wio.useRelation("projects").select("*").execute();
-        const assignedProject = (allProjects || []).find(p => p.assigned_team_id == myTeam.id);
-        if (assignedProject) {
-          assignedProjectHtml = `
-            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color);">
-              <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">Assigned Project</span>
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-top:4px;">
-                <span style="font-size:14px;font-weight:600">${esc(assignedProject.title || "Untitled Project")}</span>
-                <button class="btn-view" style="padding:4px 8px;font-size:11px" onclick="window._viewProject('${assignedProject.id}')">View</button>
-              </div>
+    } else {
+      teamList.innerHTML = teams.map(t => {
+        const d = t;
+        const name = d.name || "Unnamed Team";
+        const leaderEmail = d.leader_email || "";
+        const members = parseMembers(d.members);
+        const memberCount = members.length;
+        const isFull = memberCount >= 7;
+        const isLeader = currentUser && leaderEmail === currentUser.email;
+        const isMember = currentUser && members.some(m => (m.email || m) === currentUser.email);
+        
+        // If user is in a team, they can't join other teams
+        const canApply = !myTeam && !isMember && !isFull;
+
+        const searchableText = `${name} ${leaderEmail} ${members.map(m => m.name || m.email || "").join(" ")}`.replace(/"/g, '&quot;');
+
+        return `
+          <div class="team-card team-card-item ${isMember ? 'hidden-membership' : ''}" data-search="${searchableText.toLowerCase()}" ${isMember ? 'style="border-color:var(--accent-green)"' : ''}>
+            <div class="team-info" style="flex:1;">
+              <h4 style="display:flex;align-items:center;gap:6px">${esc(name)}${isLeader ? '<span class="leader-badge">★ Leader</span>' : ''}${isMember && !isLeader ? '<span style="font-size:10px;font-weight:600;color:var(--accent-green);background:rgba(34,197,94,0.1);padding:2px 8px;border-radius:999px;border:1px solid rgba(34,197,94,0.2)">Your Team</span>' : ''}</h4>
+              <p>${esc(leaderEmail)}</p>
             </div>
-          `;
-        }
-      } catch {}
-
-      html += `
-        <div style="margin-bottom:24px;">
-          <h4 style="font-size:12px;text-transform:uppercase;color:var(--accent-green);letter-spacing:1px;margin-bottom:12px">Your Team</h4>
-          <div class="team-card" style="border-color:var(--accent-green); display:block;">
-            
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
-              <div class="team-info">
-                <h4>${esc(myTeam.name || "Unnamed Team")}</h4>
-                <p>${esc(myTeam.leader_email || "")}</p>
-              </div>
-
-              <div class="team-members" style="flex:1; justify-content:flex-end; padding-right:16px;">
-                ${parseMembers(myTeam.members).slice(0, 4).map(m => {
+            <div style="display:flex; align-items:center; gap:16px;">
+              <span class="member-count" style="margin:0;">${memberCount}/7 members</span>
+              <div class="team-members">
+                ${members.slice(0, 4).map(m => {
                   const resolvedAvatar = avatarMap[m.email] || m.avatar;
                   const avatarHtml = resolvedAvatar 
                     ? `<img src="${resolvedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
@@ -1197,55 +1536,85 @@ async function loadTeams() {
                   return `<div class="team-avatar">${avatarHtml}</div>`;
                 }).join("")}
               </div>
-              <div style="display:flex;gap:8px">
+              ${canApply ? `<button class="btn-join" onclick="window._joinTeam(${t.id})">Apply</button>` : ''}
+              ${isFull && !isMember ? '<span style="font-size:11px;color:var(--text-muted)">Full</span>' : ''}
+            </div>
+          </div>`;
+      }).join("");
+    }
+    
+    // ── My Team Tab rendering ──
+    const myTeamContainer = document.getElementById("myteam-content");
+    if (myTeamContainer) {
+      if (!myTeam) {
+        myTeamContainer.innerHTML = `<div class="empty-state"><div class="icon">👥</div><p>You are not in a team yet. Browse the All Teams tab to join one, or create your own!</p></div>`;
+      } else {
+        const isLeader = myTeam.leader_email === currentUser.email;
+        const members = parseMembers(myTeam.members);
+        
+        let assignedProjectHtml = "";
+        try {
+          const allProjects = await wio.useRelation("projects").select("*").execute();
+          const assignedProject = (allProjects || []).find(p => p.assigned_team_id == myTeam.id);
+          if (assignedProject) {
+            assignedProjectHtml = `
+              <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border-color);">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                  <div>
+                    <span style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:4px">Assigned Project</span>
+                    <span style="font-size:16px;font-weight:600">${esc(assignedProject.title || "Untitled Project")}</span>
+                  </div>
+                  <button class="btn-view" style="padding:8px 16px;font-size:12px" onclick="window._viewProject('${assignedProject.id}')">View Details</button>
+                </div>
+              </div>
+            `;
+          }
+        } catch {}
+
+        myTeamContainer.innerHTML = `
+          <div style="border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; background: #0a0a0a;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
+              <h2 style="font-size: 18px; font-weight: 700; display:flex; align-items:center; gap:8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                ${esc(myTeam.name || "Unnamed Team")}
+              </h2>
+              <div style="display:flex; gap:12px; align-items:center;">
+                <span style="background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;">${members.length}/7 Members</span>
                 ${isLeader ? `<button class="btn-manage" onclick="window._manageTeam(${myTeam.id})">Manage</button>` : ''}
                 <button class="btn-reject" onclick="window._leaveTeam(${myTeam.id}, ${isLeader})">${isLeader ? 'Disband' : 'Leave'}</button>
               </div>
             </div>
 
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:12px;">Team Members</h4>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:16px;">
+              ${members.map(m => {
+                const resolvedAvatar = avatarMap[m.email] || m.avatar;
+                const avatarHtml = resolvedAvatar 
+                  ? `<img src="${resolvedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
+                  : esc((m.name || m || "?").toString().charAt(0).toUpperCase());
+                const isMemberLeader = m.role === "Leader" || m.email === myTeam.leader_email;
+                return `
+                  <div style="background:var(--bg-hover); border:1px solid var(--border-color); border-radius:12px; padding:16px; display:flex; align-items:center; gap:16px;">
+                    <div style="width:44px;height:44px;border-radius:50%;background:var(--uoft-blue);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;overflow:hidden;flex-shrink:0;">${avatarHtml}</div>
+                    <div style="overflow:hidden;">
+                      <div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;">
+                        ${esc(m.name || m.email || "Member")}
+                        ${isMemberLeader ? `<span style="background:#fff;color:#000;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;display:flex;align-items:center;gap:4px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 16L3 7L8 11L12 3L16 11L21 7L22 16z"></path><path d="M2 18H22V20H2z"></path></svg> Leader</span>` : ''}
+                      </div>
+                      <div style="font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;">${esc(m.email || "")}</div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
             ${assignedProjectHtml}
           </div>
-        </div>
-        <h4 style="font-size:12px;text-transform:uppercase;color:var(--text-muted);letter-spacing:1px;margin-bottom:12px">All Teams</h4>
-      `;
+        `;
+      }
     }
 
-    html += teams.map(t => {
-      const d = t;
-      const name = d.name || "Unnamed Team";
-      const leaderEmail = d.leader_email || "";
-      const members = parseMembers(d.members);
-      const memberCount = members.length;
-      const isFull = memberCount >= 7;
-      const isLeader = currentUser && leaderEmail === currentUser.email;
-      const isMember = currentUser && members.some(m => (m.email || m) === currentUser.email);
-      
-      // If user is in a team, they can't join other teams
-      const canApply = !myTeam && !isMember && !isFull;
-
-      return `
-        <div class="team-card" ${isMember ? 'style="display:none"' : ''}>
-          <div class="team-info">
-            <h4>${esc(name)}${isLeader ? '<span class="leader-badge">★ Leader</span>' : ''}</h4>
-            <p>${esc(leaderEmail)}</p>
-          </div>
-          <span class="member-count">${memberCount}/7 members</span>
-          <div class="team-members" style="margin-left:auto; margin-right:16px;">
-            ${members.slice(0, 4).map(m => {
-              const resolvedAvatar = avatarMap[m.email] || m.avatar;
-              const avatarHtml = resolvedAvatar 
-                ? `<img src="${resolvedAvatar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` 
-                : esc((m.name || m || "?").toString().charAt(0).toUpperCase());
-              return `<div class="team-avatar">${avatarHtml}</div>`;
-            }).join("")}
-          </div>
-          ${canApply ? `<button class="btn-join" onclick="window._joinTeam(${t.id})">Apply</button>` : ''}
-          ${isFull && !isMember ? '<span style="font-size:11px;color:var(--text-muted)">Full</span>' : ''}
-          ${isLeader ? `<button class="btn-manage" onclick="window._manageTeam(${t.id})">Manage</button>` : ''}
-        </div>`;
-    }).join("");
-    
-    teamList.innerHTML = html;
+    applyTeamSearch();
   } catch {
     teamList.innerHTML = `<div class="empty-state"><div class="icon">👥</div><p>No teams yet. Create one!</p></div>`;
   }
@@ -1519,8 +1888,14 @@ document.getElementById("create-project-form").addEventListener("submit", async 
   const project = {
     title: document.getElementById("create-project-title").value.trim(),
     partner: document.getElementById("create-project-partner").value.trim(),
+    stage: document.getElementById("create-project-stage").value,
+    difficulty: document.getElementById("create-project-difficulty").value,
+    project_type: document.getElementById("create-project-type").value.trim(),
     description: document.getElementById("create-project-desc").value.trim(),
-    tags: document.getElementById("create-project-tags").value.trim(),
+    technical_context: document.getElementById("create-project-tech").value.trim(),
+    project_resources: document.getElementById("create-project-resources").value.trim(),
+    legal_ownership: document.getElementById("create-project-legal").value.trim(),
+    instructor_notes: document.getElementById("create-project-notes").value.trim(),
     cohort: activeCohort, // Assign to whatever workspace they are currently viewing
     owner_email: currentUser.email
   };
@@ -1779,9 +2154,33 @@ document.getElementById("btn-confirm-delete").addEventListener("click", async ()
   pendingDelete = null;
 });
 
+// ── Search Filters ──
+function applyProjectSearch() {
+  const input = document.getElementById("project-search");
+  if (!input) return;
+  const q = input.value.toLowerCase();
+  document.querySelectorAll(".project-card-item").forEach(card => {
+    const text = card.getAttribute("data-search") || "";
+    card.style.display = text.includes(q) ? "flex" : "none";
+  });
+}
+
+function applyTeamSearch() {
+  const input = document.getElementById("team-search");
+  if (!input) return;
+  const q = input.value.toLowerCase();
+  document.querySelectorAll(".team-card-item").forEach(card => {
+    if (card.classList.contains("hidden-membership")) return; // skip conditionally hidden items
+    const text = card.getAttribute("data-search") || "";
+    card.style.display = text.includes(q) ? "flex" : "none";
+  });
+}
+
+document.getElementById("project-search")?.addEventListener("input", applyProjectSearch);
+document.getElementById("team-search")?.addEventListener("input", applyTeamSearch);
+
 // ── Boot ──
 init();
 </script>
 </body>
 </html>
-```
