@@ -306,6 +306,10 @@ wio-modal::part(modal){background:var(--bg-card);border:1px solid var(--border-c
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         Settings
       </div>
+      <div class="nav-item" data-tab="admin" id="nav-admin" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Admin
+      </div>
     </div>
 
     <div class="nav-section">
@@ -393,41 +397,67 @@ wio-modal::part(modal){background:var(--bg-card);border:1px solid var(--border-c
           <p>Settings coming soon.</p>
         </div>
       </div>
+
+      <!-- ADMIN TAB -->
+      <div class="tab-content" id="admin-tab">
+        <div class="tab-header">
+          <h3>Admin Dashboard</h3>
+        </div>
+        
+        <h4 style="font-size:12px;text-transform:uppercase;color:var(--text-muted);letter-spacing:1px;margin-bottom:12px">All Users</h4>
+        <div id="admin-users-list" style="margin-bottom:32px; display:flex; flex-direction:column; gap:8px;">
+          <div class="loading"><span class="spinner"></span> Loading…</div>
+        </div>
+
+        <h4 style="font-size:12px;text-transform:uppercase;color:var(--text-muted);letter-spacing:1px;margin-bottom:12px">All Teams</h4>
+        <div id="admin-teams-list" style="margin-bottom:32px; display:flex; flex-direction:column; gap:8px;">
+          <div class="loading"><span class="spinner"></span> Loading…</div>
+        </div>
+
+        <h4 style="font-size:12px;text-transform:uppercase;color:var(--text-muted);letter-spacing:1px;margin-bottom:12px">All Projects</h4>
+        <div id="admin-projects-list" style="margin-bottom:32px; display:flex; flex-direction:column; gap:8px;">
+          <div class="loading"><span class="spinner"></span> Loading…</div>
+        </div>
+      </div>
     </div>
   </main>
 </div>
 
 <!-- ════════ MODALS ════════ -->
-<wio-modal id="project-modal">
-  <div class="modal-header">
-    <h2 id="modal-title">Project Details</h2>
-    <button class="btn-close-modal" onclick="document.getElementById('project-modal').removeAttribute('open')">&times;</button>
+<div class="custom-modal-overlay" id="project-modal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="custom-modal-box">
+    <div class="modal-header">
+      <h2 id="modal-title">Project Details</h2>
+      <button class="btn-close-modal" onclick="document.getElementById('project-modal').classList.remove('open')">&times;</button>
+    </div>
+    <div id="modal-body"></div>
+    <button class="btn-apply" id="btn-open-apply">Apply to Project</button>
   </div>
-  <div id="modal-body"></div>
-  <button class="btn-apply" id="btn-open-apply">Apply to Project</button>
-</wio-modal>
+</div>
 
-<wio-modal id="apply-modal">
-  <div class="modal-header">
-    <h2>Submit Application</h2>
-    <button class="btn-close-modal" onclick="document.getElementById('apply-modal').removeAttribute('open')">&times;</button>
+<div class="custom-modal-overlay" id="apply-modal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="custom-modal-box">
+    <div class="modal-header">
+      <h2>Submit Application</h2>
+      <button class="btn-close-modal" onclick="document.getElementById('apply-modal').classList.remove('open')">&times;</button>
+    </div>
+    <form id="apply-form">
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" id="apply-name" placeholder="Full name" required/>
+      </div>
+      <div class="form-group">
+        <label>Why are you interested?</label>
+        <textarea id="apply-reason" placeholder="Tell us about your motivation…" required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Relevant Skills</label>
+        <input type="text" id="apply-skills" placeholder="e.g. React, Python, ML"/>
+      </div>
+      <button type="submit" class="btn-submit">Submit Application</button>
+    </form>
   </div>
-  <form id="apply-form">
-    <div class="form-group">
-      <label>Your Name</label>
-      <input type="text" id="apply-name" placeholder="Full name" required/>
-    </div>
-    <div class="form-group">
-      <label>Why are you interested?</label>
-      <textarea id="apply-reason" placeholder="Tell us about your motivation…" required></textarea>
-    </div>
-    <div class="form-group">
-      <label>Relevant Skills</label>
-      <input type="text" id="apply-skills" placeholder="e.g. React, Python, ML"/>
-    </div>
-    <button type="submit" class="btn-submit">Submit Application</button>
-  </form>
-</wio-modal>
+</div>
 
 <!-- MANAGE TEAM MODAL (custom, no wio-modal) -->
 <div class="custom-modal-overlay" id="manage-team-overlay">
@@ -470,90 +500,132 @@ wio-modal::part(modal){background:var(--bg-card);border:1px solid var(--border-c
 </div>
 
 <!-- CREATE TEAM MODAL -->
-<wio-modal id="create-team-modal">
-  <div class="modal-header">
-    <h2>Create a Team</h2>
-    <button class="btn-close-modal" onclick="document.getElementById('create-team-modal').removeAttribute('open')">&times;</button>
-  </div>
-  <form id="create-team-form">
-    <div class="form-group">
-      <label>Team Name</label>
-      <input type="text" id="create-team-name" placeholder="e.g. Apollo Group" required/>
+<div class="custom-modal-overlay" id="create-team-modal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="custom-modal-box">
+    <div class="modal-header">
+      <h2>Create a Team</h2>
+      <button class="btn-close-modal" onclick="document.getElementById('create-team-modal').classList.remove('open')">&times;</button>
     </div>
-    <button type="submit" class="btn-submit">Create Team</button>
-  </form>
-</wio-modal>
+    <form id="create-team-form">
+      <div class="form-group">
+        <label>Team Name</label>
+        <input type="text" id="create-team-name" placeholder="e.g. Apollo Group" required/>
+      </div>
+      <button type="submit" class="btn-submit">Create Team</button>
+    </form>
+  </div>
+</div>
 
 <!-- CREATE PROJECT MODAL -->
-<wio-modal id="create-project-modal">
-  <div class="modal-header">
-    <h2>Create Project</h2>
-    <button class="btn-close-modal" onclick="document.getElementById('create-project-modal').removeAttribute('open')">&times;</button>
+<div class="custom-modal-overlay" id="create-project-modal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="custom-modal-box">
+    <div class="modal-header">
+      <h2>Create Project</h2>
+      <button class="btn-close-modal" onclick="document.getElementById('create-project-modal').classList.remove('open')">&times;</button>
+    </div>
+    <form id="create-project-form">
+      <div class="form-group">
+        <label>Project Title</label>
+        <input type="text" id="create-project-title" placeholder="e.g. AI Study Tool" required/>
+      </div>
+      <div class="form-group">
+        <label>Partner / Organization Name</label>
+        <input type="text" id="create-project-partner" placeholder="Who is sponsoring this project?" required/>
+      </div>
+      <div class="form-group">
+        <label>Description (Markdown supported)</label>
+        <textarea id="create-project-desc" placeholder="Describe the problem, requirements, data..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Tags</label>
+        <input type="text" id="create-project-tags" placeholder="e.g. Python, React, NLP (comma-separated)" />
+      </div>
+      <button type="submit" class="btn-submit">Create Project</button>
+    </form>
   </div>
-  <form id="create-project-form">
-    <div class="form-group">
-      <label>Project Title</label>
-      <input type="text" id="create-project-title" placeholder="e.g. AI Study Tool" required/>
-    </div>
-    <div class="form-group">
-      <label>Partner / Organization Name</label>
-      <input type="text" id="create-project-partner" placeholder="Who is sponsoring this project?" required/>
-    </div>
-    <div class="form-group">
-      <label>Description (Markdown supported)</label>
-      <textarea id="create-project-desc" placeholder="Describe the problem, requirements, data..." required></textarea>
-    </div>
-    <div class="form-group">
-      <label>Tags</label>
-      <input type="text" id="create-project-tags" placeholder="e.g. Python, React, NLP (comma-separated)" />
-    </div>
-    <button type="submit" class="btn-submit">Create Project</button>
-  </form>
-</wio-modal>
+</div>
 
 <!-- MANAGE ACCOUNT MODAL -->
-<wio-modal id="manage-account-modal">
-  <div class="acct-layout">
-    <div class="acct-sidebar">
-      <div class="acct-sidebar-title">Account</div>
-      <div class="acct-tab active" data-acct="profile">Profile</div>
-      <div class="acct-tab" data-acct="security">Security</div>
-    </div>
-    <div class="acct-content">
-      <!-- Profile Pane -->
-      <div class="acct-pane active" id="acct-profile">
-        <h3>Profile</h3>
-        <div class="acct-avatar-row">
-          <div class="acct-avatar-big" id="acct-avatar-big">?</div>
-          <div style="flex:1">
-            <div class="form-group" style="margin-bottom:0">
-              <label>Profile Picture URL</label>
-              <input class="login-input" id="acct-avatar-url" type="url" placeholder="https://example.com/photo.jpg"/>
+<div class="custom-modal-overlay" id="manage-account-modal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="custom-modal-box" style="padding:0;max-width:720px;overflow:hidden">
+    <div class="acct-layout">
+      <div class="acct-sidebar">
+        <div class="acct-sidebar-title">Account</div>
+        <div class="acct-tab active" data-acct="profile">Profile</div>
+        <div class="acct-tab" data-acct="security">Security</div>
+      </div>
+      <div class="acct-content">
+        <!-- Profile Pane -->
+        <div class="acct-pane active" id="acct-profile">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <h3 style="margin-bottom:0;">Profile</h3>
+            <button class="btn-close-modal" onclick="document.getElementById('manage-account-modal').classList.remove('open')" style="margin-top:-10px;margin-right:-10px;">&times;</button>
+          </div>
+          <div class="acct-avatar-row">
+            <div class="acct-avatar-big" id="acct-avatar-big">?</div>
+            <div style="flex:1">
+              <div class="form-group" style="margin-bottom:0">
+                <label>Profile Picture URL</label>
+                <input class="login-input" id="acct-avatar-url" type="url" placeholder="https://example.com/photo.jpg"/>
+              </div>
             </div>
           </div>
+          <div class="form-group">
+            <label>Name</label>
+            <input class="login-input" id="acct-name" type="text" placeholder="Your name"/>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input class="login-input" id="acct-email" type="email" placeholder="Your email" disabled style="opacity:.6;cursor:not-allowed"/>
+          </div>
+          <button class="btn-save" id="btn-save-profile">Save Changes</button>
         </div>
-        <div class="form-group">
-          <label>Name</label>
-          <input class="login-input" id="acct-name" type="text" placeholder="Your name"/>
+        <!-- Security Pane -->
+        <div class="acct-pane" id="acct-security">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+            <h3 style="margin-bottom:0;">Security</h3>
+            <button class="btn-close-modal" onclick="document.getElementById('manage-account-modal').classList.remove('open')" style="margin-top:-10px;margin-right:-10px;">&times;</button>
+          </div>
+          <div class="form-group">
+            <label>New Password</label>
+            <input class="login-input" id="acct-new-password" type="password" placeholder="Enter new password"/>
+          </div>
+          <button class="btn-save" id="btn-save-security">Update Password</button>
         </div>
-        <div class="form-group">
-          <label>Email</label>
-          <input class="login-input" id="acct-email" type="email" placeholder="Your email" disabled style="opacity:.6;cursor:not-allowed"/>
-        </div>
-        <button class="btn-save" id="btn-save-profile">Save Changes</button>
-      </div>
-      <!-- Security Pane -->
-      <div class="acct-pane" id="acct-security">
-        <h3>Security</h3>
-        <div class="form-group">
-          <label>New Password</label>
-          <input class="login-input" id="acct-new-password" type="password" placeholder="Enter new password"/>
-        </div>
-        <button class="btn-save" id="btn-save-security">Update Password</button>
       </div>
     </div>
   </div>
-</wio-modal>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="custom-modal-overlay" id="delete-confirm-modal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="custom-modal-box">
+    <div class="modal-header">
+      <h2>Confirm Deletion</h2>
+      <button class="btn-close-modal" onclick="document.getElementById('delete-confirm-modal').classList.remove('open')">&times;</button>
+    </div>
+    <p style="margin-bottom:20px; font-size:14px; color:var(--text-muted)">Are you sure you want to permanently delete this record?</p>
+    <div style="display:flex; gap:12px">
+      <button class="btn-reject" id="btn-confirm-delete" style="padding:10px 20px;">Yes, Delete</button>
+      <button class="btn-view" onclick="document.getElementById('delete-confirm-modal').classList.remove('open')" style="padding:10px 20px;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEAM LEAVE MODAL -->
+<div class="custom-modal-overlay" id="team-leave-modal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="custom-modal-box">
+    <div class="modal-header">
+      <h2 id="team-leave-title">Confirm Action</h2>
+      <button class="btn-close-modal" onclick="document.getElementById('team-leave-modal').classList.remove('open')">&times;</button>
+    </div>
+    <p id="team-leave-desc" style="margin-bottom:20px; font-size:14px; color:var(--text-muted)">Are you sure?</p>
+    <div style="display:flex; gap:12px">
+      <button class="btn-reject" id="btn-confirm-leave" style="padding:10px 20px;">Confirm</button>
+      <button class="btn-view" onclick="document.getElementById('team-leave-modal').classList.remove('open')" style="padding:10px 20px;">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <!-- TOAST -->
 <div class="toast-container" id="toast-container"></div>
@@ -565,6 +637,8 @@ import wio from "/wio.js";
 // ── State ──
 let currentProjectId = null;
 let currentUser = null; // Whole user object from DB
+let activeCohort = null;
+let allCohorts = [];
 
 // ── DOM refs ──
 const loginView    = document.getElementById("login-view");
@@ -629,7 +703,7 @@ function openManageAccount() {
   } else {
     bigAv.textContent = currentUser.name.charAt(0).toUpperCase();
   }
-  wio.openModal("manage-account-modal");
+  document.getElementById("manage-account-modal").classList.add("open");
 }
 
 function setAvatarEverywhere() {
@@ -704,29 +778,62 @@ document.querySelectorAll(".nav-item[data-tab]").forEach(item => {
 
 // ── Cohorts ──
 async function loadCohorts() {
+  const defaultCohorts = [{ name: "CSC301" }, { name: "CSC309" }];
   try {
     const cohorts = await wio.useRelation("cohorts").select("*").execute();
     if (cohorts && cohorts.length > 0) {
-      // Sidebar
-      const clist = document.querySelector(".cohort-list");
-      clist.innerHTML = cohorts.map((c, i) => {
-        const d = c.data || c;
-        const color = i % 2 === 0 ? "var(--accent-green)" : "#3b82f6";
-        return `<div class="cohort-badge"><span class="cohort-dot" style="background:${color}"></span> ${esc(d.name || c.name || "Unknown Cohort")}</div>`;
-      }).join("");
-      
-      // Signup select
-      const ssel = document.getElementById("signup-cohort");
-      ssel.innerHTML = cohorts.map(c => {
-        const d = c.data || c;
-        const n = d.name || c.name;
-        return `<option value="${esc(n)}">${esc(n)}</option>`;
-      }).join("");
+      allCohorts = cohorts;
+    } else {
+      allCohorts = defaultCohorts;
     }
   } catch (err) {
     console.log("Could not load dynamic cohorts, keeping defaults:", err);
+    allCohorts = defaultCohorts;
+  }
+
+  renderCohortsSidebar();
+  
+  // Signup select
+  const ssel = document.getElementById("signup-cohort");
+  if (ssel) {
+    ssel.innerHTML = allCohorts.map(c => {
+      const d = c.data || c;
+      const n = d.name || c.name;
+      return `<option value="${esc(n)}">${esc(n)}</option>`;
+    }).join("");
   }
 }
+
+function renderCohortsSidebar() {
+  const clist = document.querySelector(".cohort-list");
+  clist.innerHTML = allCohorts.map((c, i) => {
+    const d = c.data || c;
+    const n = d.name || c.name;
+    const color = i % 2 === 0 ? "var(--accent-green)" : "#3b82f6";
+    const isActive = activeCohort === n;
+    return `
+      <div class="cohort-badge ${isActive ? 'active' : ''}" 
+           style="cursor:pointer; transition: background 0.15s, color 0.15s;" 
+           onmouseover="this.style.background='rgba(255,255,255,0.06)'; this.style.color='var(--text-main)'"
+           onmouseout="this.style.background='${isActive ? 'rgba(255,255,255,0.06)' : 'transparent'}'; this.style.color='${isActive ? 'var(--text-main)' : 'var(--text-muted)'}'"
+           onclick="window._switchCohort('${esc(n)}')">
+        <span class="cohort-dot" style="background:${color}"></span> ${esc(n)}
+      </div>`;
+  }).join("");
+  
+  // Enforce active styling after render
+  document.querySelectorAll('.cohort-badge.active').forEach(b => {
+    b.style.background = 'rgba(255,255,255,0.06)';
+    b.style.color = 'var(--text-main)';
+  });
+}
+
+window._switchCohort = (name) => {
+  activeCohort = name;
+  renderCohortsSidebar();
+  loadProjects();
+  loadTeams();
+};
 
 // ── Auth ──
 async function init() {
@@ -771,11 +878,16 @@ function showDashboard() {
   document.getElementById("dd-email").textContent = currentUser.email || "";
   setAvatarEverywhere();
   applyNameEl.value = currentUser.name;
+  
+  // Initialize Active Cohort Workspace
+  if (!activeCohort) activeCohort = currentUser.cohort || "CSC301";
+  renderCohortsSidebar();
 
-  if (currentUser.role === "Partner") {
-    document.getElementById("btn-create-project").style.display = "flex";
+  if (currentUser.role === "Admin") {
+    document.getElementById("nav-admin").style.display = "flex";
+    loadAdminData();
   } else {
-    document.getElementById("btn-create-project").style.display = "none";
+    document.getElementById("nav-admin").style.display = "none";
   }
 
   loadProjects();
@@ -855,10 +967,30 @@ btnLogout.addEventListener("click", () => document.getElementById("dd-signout").
 // ── Projects ──
 async function loadProjects() {
   try {
-    if (!currentUser) return;
-    const projects = await wio.useRelation("projects").select("*").where({ cohort: { eq: currentUser.cohort } }).execute();
+    if (!currentUser || !activeCohort) return;
+    
+    // Header Logic for Projects
+    const createProjBtn = document.getElementById("btn-create-project");
+    if (currentUser.role === "Partner") {
+      createProjBtn.style.display = "flex";
+      if (activeCohort !== currentUser.cohort) {
+        createProjBtn.disabled = true;
+        createProjBtn.style.opacity = "0.4";
+        createProjBtn.style.cursor = "not-allowed";
+        createProjBtn.title = "You can only create projects in your own cohort.";
+      } else {
+        createProjBtn.disabled = false;
+        createProjBtn.style.opacity = "1";
+        createProjBtn.style.cursor = "pointer";
+        createProjBtn.title = "";
+      }
+    } else {
+      createProjBtn.style.display = "none";
+    }
+
+    const projects = await wio.useRelation("projects").select("*").where({ cohort: { eq: activeCohort } }).execute();
     if (!projects || projects.length === 0) {
-      projectGrid.innerHTML = `<div class="empty-state"><div class="icon">📂</div><p>No projects yet. Create some in the database!</p></div>`;
+      projectGrid.innerHTML = `<div class="empty-state"><div class="icon">📂</div><p>No projects yet for ${esc(activeCohort)}</p></div>`;
       return;
     }
     projectGrid.innerHTML = projects.map((p, i) => {
@@ -892,7 +1024,7 @@ window._viewProject = async (id) => {
   modalBody.innerHTML = '<div class="loading"><span class="spinner"></span></div>';
   const applyBtn = document.getElementById("btn-open-apply");
   applyBtn.style.display = "none";
-  wio.openModal("project-modal");
+  document.getElementById("project-modal").classList.add("open");
   try {
     const p = await findById("projects", id);
     if (!p) throw new Error("not found");
@@ -903,9 +1035,10 @@ window._viewProject = async (id) => {
     } else {
       modalBody.innerHTML = `<p>${esc(d.partner || "No description available.")}</p>`;
     }
-    // Only show apply button if project is open and user is NOT the owner
+    // Only show apply button if project is open, user is NOT the owner, AND project is in user's home cohort
     const isOwner = currentUser && d.owner_email === currentUser.email;
-    if (!d.assigned_team_id && !isOwner) {
+    const isMyCohort = currentUser && d.cohort === currentUser.cohort;
+    if (!d.assigned_team_id && !isOwner && isMyCohort) {
       applyBtn.style.display = "block";
     }
   } catch {
@@ -930,7 +1063,7 @@ btnOpenApply.addEventListener("click", async () => {
     // Pre-fill the team name into the form
     const teamData = ledTeam.data || ledTeam;
     applyNameEl.value = teamData.name + " (led by " + currentUser.name + ")";
-    wio.openModal("apply-modal");
+    document.getElementById("apply-modal").classList.add("open");
   } catch {
     showToast("Could not verify team leadership", "error");
   }
@@ -983,12 +1116,12 @@ async function getUserTeam(email) {
 
 async function loadTeams() {
   try {
-    if (!currentUser) return;
+    if (!currentUser || !activeCohort) return;
     const myTeam = await getUserTeam(currentUser.email);
-    const teams = await wio.useRelation("teams").select("*").where({ cohort: { eq: currentUser.cohort } }).execute();
+    const teams = await wio.useRelation("teams").select("*").where({ cohort: { eq: activeCohort } }).execute();
     
-    // Fetch all users in cohort for fresh avatars
-    const allUsers = await wio.useRelation("users").select("*").where({ cohort: { eq: currentUser.cohort } }).execute();
+    // Fetch all users in activeCohort for fresh avatars
+    const allUsers = await wio.useRelation("users").select("*").where({ cohort: { eq: activeCohort } }).execute();
     const avatarMap = {};
     if (allUsers) {
       allUsers.forEach(u => {
@@ -997,11 +1130,23 @@ async function loadTeams() {
       });
     }
     
-    // Header Logic
-    if (myTeam) {
-      document.getElementById("btn-create-team").style.display = "none";
+    // Header Logic for Teams
+    const createTeamBtn = document.getElementById("btn-create-team");
+    if (currentUser.role === "Admin" || myTeam) {
+      createTeamBtn.style.display = "none";
     } else {
-      document.getElementById("btn-create-team").style.display = "flex";
+      createTeamBtn.style.display = "flex";
+      if (activeCohort !== currentUser.cohort) {
+        createTeamBtn.disabled = true;
+        createTeamBtn.style.opacity = "0.4";
+        createTeamBtn.style.cursor = "not-allowed";
+        createTeamBtn.title = "You can only create a team in your own cohort.";
+      } else {
+        createTeamBtn.disabled = false;
+        createTeamBtn.style.opacity = "1";
+        createTeamBtn.style.cursor = "pointer";
+        createTeamBtn.title = "";
+      }
     }
 
     if (!teams || teams.length === 0) {
@@ -1106,8 +1251,21 @@ async function loadTeams() {
   }
 }
 
-window._leaveTeam = async (teamId, isLeader) => {
-  if (!confirm(isLeader ? "Are you sure you want to disband this team?" : "Are you sure you want to leave this team?")) return;
+let pendingLeave = null;
+window._leaveTeam = (teamId, isLeader) => {
+  pendingLeave = { teamId, isLeader };
+  document.getElementById("team-leave-title").textContent = isLeader ? "Disband Team" : "Leave Team";
+  document.getElementById("team-leave-desc").textContent = isLeader 
+    ? "Are you sure you want to disband this team? All members will be removed."
+    : "Are you sure you want to leave this team?";
+  document.getElementById("btn-confirm-leave").textContent = isLeader ? "Yes, Disband" : "Yes, Leave";
+  document.getElementById("team-leave-modal").classList.add("open");
+};
+
+document.getElementById("btn-confirm-leave").addEventListener("click", async () => {
+  if (!pendingLeave) return;
+  const { teamId, isLeader } = pendingLeave;
+  document.getElementById("team-leave-modal").removeAttribute("open");
   try {
     if (isLeader) {
       // Disband team
@@ -1133,11 +1291,12 @@ window._leaveTeam = async (teamId, isLeader) => {
   } catch (err) {
     showToast("Error leaving team: " + err.message, "error");
   }
-};
+  pendingLeave = null;
+});
 
 // ── Create Team ──
 document.getElementById("btn-create-team").addEventListener("click", () => {
-  wio.openModal("create-team-modal");
+  document.getElementById("create-team-modal").classList.add("open");
 });
 
 document.getElementById("create-team-form").addEventListener("submit", async (e) => {
@@ -1349,24 +1508,26 @@ window._rejectRequest = async (appId) => {
 
 // ── Create Project (Partner only) ──
 document.getElementById("btn-create-project").addEventListener("click", () => {
-  wio.openModal("create-project-modal");
+  document.getElementById("create-project-modal").classList.add("open");
 });
+
+
 
 document.getElementById("create-project-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!currentUser) return;
+  if (!currentUser || !activeCohort) return;
   const project = {
     title: document.getElementById("create-project-title").value.trim(),
     partner: document.getElementById("create-project-partner").value.trim(),
     description: document.getElementById("create-project-desc").value.trim(),
     tags: document.getElementById("create-project-tags").value.trim(),
-    cohort: currentUser.cohort,
+    cohort: activeCohort, // Assign to whatever workspace they are currently viewing
     owner_email: currentUser.email
   };
   try {
     await wio.useRelation("projects").insert([project]).execute();
     showToast("Project created!", "success");
-    document.getElementById("create-project-modal").removeAttribute("open");
+    document.getElementById("create-project-modal").classList.remove("open");
     document.getElementById("create-project-form").reset();
     loadProjects();
   } catch (err) {
@@ -1520,8 +1681,107 @@ function showToast(msg, type = "info") {
   setTimeout(() => t.remove(), 3000);
 }
 
+// ── Admin Dashboard ──
+async function loadAdminData() {
+  if (!currentUser || currentUser.role !== "Admin") return;
+
+  const usersListEl = document.getElementById("admin-users-list");
+  const teamsListEl = document.getElementById("admin-teams-list");
+  const projectsListEl = document.getElementById("admin-projects-list");
+
+  try {
+    const allUsers = await wio.useRelation("users").select("*").execute();
+    if (!allUsers || allUsers.length === 0) {
+      usersListEl.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">No users found.</p>';
+    } else {
+      usersListEl.innerHTML = allUsers.map(u => {
+        const d = u.data || u;
+        return `
+          <div class="team-card" style="padding:12px 16px;">
+            <div class="team-info">
+              <h4 style="font-size:14px; margin-bottom:2px">${esc(d.name)} <span style="font-size:11px; font-weight:normal; color:var(--text-muted); margin-left:8px">${esc(d.email)}</span></h4>
+              <p style="font-size:12px">${esc(d.role)} • ${esc(d.cohort)}</p>
+            </div>
+            <button class="btn-reject" onclick="window._deleteAdminRecord('users', '${u.id}')">Delete</button>
+          </div>
+        `;
+      }).join("");
+    }
+  } catch {
+    usersListEl.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">Could not load users.</p>';
+  }
+
+  try {
+    const allTeams = await wio.useRelation("teams").select("*").execute();
+    if (!allTeams || allTeams.length === 0) {
+      teamsListEl.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">No teams found.</p>';
+    } else {
+      teamsListEl.innerHTML = allTeams.map(t => {
+        const d = t.data || t;
+        return `
+          <div class="team-card" style="padding:12px 16px;">
+            <div class="team-info">
+              <h4 style="font-size:14px; margin-bottom:2px">${esc(d.name || "Unnamed Team")} <span style="font-size:11px; font-weight:normal; color:var(--accent-green); margin-left:8px">Leader: ${esc(d.leader_email)}</span></h4>
+              <p style="font-size:12px">${esc(d.cohort)}</p>
+            </div>
+            <button class="btn-reject" onclick="window._deleteAdminRecord('teams', '${t.id}')">Delete</button>
+          </div>
+        `;
+      }).join("");
+    }
+  } catch {
+    teamsListEl.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">Could not load teams.</p>';
+  }
+
+  try {
+    const allProjects = await wio.useRelation("projects").select("*").execute();
+    if (!allProjects || allProjects.length === 0) {
+      projectsListEl.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">No projects found.</p>';
+    } else {
+      projectsListEl.innerHTML = allProjects.map(p => {
+        const d = p.data || p;
+        return `
+          <div class="team-card" style="padding:12px 16px;">
+            <div class="team-info">
+              <h4 style="font-size:14px; margin-bottom:2px">${esc(d.title || "Untitled Project")} <span style="font-size:11px; font-weight:normal; color:var(--text-muted); margin-left:8px">Owner: ${esc(d.owner_email)}</span></h4>
+              <p style="font-size:12px">${esc(d.cohort)}</p>
+            </div>
+            <button class="btn-reject" onclick="window._deleteAdminRecord('projects', '${p.id}')">Delete</button>
+          </div>
+        `;
+      }).join("");
+    }
+  } catch {
+    projectsListEl.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">Could not load projects.</p>';
+  }
+}
+
+let pendingDelete = null;
+window._deleteAdminRecord = (table, id) => {
+  pendingDelete = { table, id };
+  document.getElementById("delete-confirm-modal").classList.add("open");
+};
+
+document.getElementById("btn-confirm-delete").addEventListener("click", async () => {
+  if (!pendingDelete) return;
+  const { table, id } = pendingDelete;
+  document.getElementById("delete-confirm-modal").removeAttribute("open");
+  try {
+    await wio.useRelation(table).delete(id).execute();
+    showToast(`Deleted record from ${table}`, "success");
+    loadAdminData(); // Refresh the lists
+    // Fire off corresponding updates to the rest of the UI just in case they're looking at it
+    if (table === "projects") loadProjects();
+    if (table === "teams") loadTeams();
+  } catch (err) {
+    showToast("Error deleting: " + err.message, "error");
+  }
+  pendingDelete = null;
+});
+
 // ── Boot ──
 init();
 </script>
 </body>
 </html>
+```
