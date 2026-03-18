@@ -3,7 +3,7 @@ import { getS3Path } from "../helpers/storage";
 import {
   findSiteByName,
   createSite,
-  findSitesWithStatusByOwner,
+  findSitesByOwner,
 } from "../repositories/site.repository";
 import {
   clearSiteFiles,
@@ -113,14 +113,13 @@ export async function push(request: FastifyRequest, reply: FastifyReply) {
 
 /**
  * Handles the GET /api/sites endpoint. Returns a list of sites owned by the user,
- * including their name, status (live/offline), URL, and last pushed timestamp.
+ * including their name and URL.
  */
 export async function listSites(request: FastifyRequest, reply: FastifyReply) {
   const user = request.currentUser!;
-  const sites = await findSitesWithStatusByOwner(user.id);
+  const sites = await findSitesByOwner(user.id);
   const result = sites.map((s) => ({
     name: s.name,
-    status: s.is_live ? "live" : "offline",
     url: `https://${s.name}.wio.onl`,
   }));
   return reply.send(result);
