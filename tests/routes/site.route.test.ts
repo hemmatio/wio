@@ -3,8 +3,6 @@ import { createUser } from "../factories/user.factory";
 import { createSite } from "../factories/site.factory";
 import { createTestApp } from "../helpers";
 
-Bun.env.JWT_SECRET ??= "test-secret";
-
 async function loginAs(
   fastify: Awaited<ReturnType<typeof createTestApp>>,
   tag: string,
@@ -112,14 +110,12 @@ describe("GET /api/sites", () => {
       name: string;
       status: string;
       url: string;
-      lastPushed: string;
     }[];
     const site = sites.find((s) => s.name === "list-shape");
 
     expect(site).toBeDefined();
     expect(site!.status).toBe("offline");
     expect(site!.url).toBe("https://list-shape.wio.onl");
-    expect(typeof site!.lastPushed).toBe("string");
 
     await fastify.close();
   });

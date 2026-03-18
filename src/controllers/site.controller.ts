@@ -122,7 +122,6 @@ export async function listSites(request: FastifyRequest, reply: FastifyReply) {
     name: s.name,
     status: s.is_live ? "live" : "offline",
     url: `https://${s.name}.wio.onl`,
-    lastPushed: s.last_pushed_at ?? s.created_at,
   }));
   return reply.send(result);
 }
