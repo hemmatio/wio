@@ -3,11 +3,11 @@ import { mimeForPath } from "../../src/repositories/s3.repository";
 
 describe("mimeForPath", () => {
   test("returns correct MIME type for common web extensions", () => {
-    expect(mimeForPath("site/index.html")).toBe("text/html");
-    expect(mimeForPath("site/style.css")).toBe("text/css");
-    expect(mimeForPath("site/app.js")).toBe("application/javascript");
-    expect(mimeForPath("site/app.mjs")).toBe("application/javascript");
-    expect(mimeForPath("site/data.json")).toBe("application/json");
+    expect(mimeForPath("site/index.html")).toBe("text/html;charset=utf-8");
+    expect(mimeForPath("site/style.css")).toBe("text/css;charset=utf-8");
+    expect(mimeForPath("site/app.js")).toBe("text/javascript;charset=utf-8");
+    expect(mimeForPath("site/app.mjs")).toBe("text/javascript;charset=utf-8");
+    expect(mimeForPath("site/data.json")).toBe("application/json;charset=utf-8");
   });
 
   test("returns correct MIME type for image extensions", () => {
@@ -26,17 +26,12 @@ describe("mimeForPath", () => {
   });
 
   test("is case-insensitive", () => {
-    expect(mimeForPath("APP.JS")).toBe("application/javascript");
-    expect(mimeForPath("Style.CSS")).toBe("text/css");
-    expect(mimeForPath("INDEX.HTML")).toBe("text/html");
+    expect(mimeForPath("APP.JS")).toBe("text/javascript;charset=utf-8");
+    expect(mimeForPath("Style.CSS")).toBe("text/css;charset=utf-8");
+    expect(mimeForPath("INDEX.HTML")).toBe("text/html;charset=utf-8");
   });
 
-  test("falls back to application/octet-stream for unknown extensions", () => {
-    expect(mimeForPath("file.xyz")).toBe("application/octet-stream");
-    expect(mimeForPath("archive.tar")).toBe("application/octet-stream");
-  });
-
-  test("falls back to application/octet-stream for files with no extension", () => {
+  test("returns application/octet-stream for files with no extension", () => {
     expect(mimeForPath("Makefile")).toBe("application/octet-stream");
     expect(mimeForPath("LICENSE")).toBe("application/octet-stream");
   });

@@ -1,25 +1,7 @@
 import { s3 } from "bun";
-import { extname } from "node:path";
-
-const MIME_TYPES: Record<string, string> = {
-  ".html": "text/html",
-  ".css": "text/css",
-  ".js": "application/javascript",
-  ".mjs": "application/javascript",
-  ".json": "application/json",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".gif": "image/gif",
-  ".svg": "image/svg+xml",
-  ".ico": "image/x-icon",
-  ".webp": "image/webp",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-};
 
 export function mimeForPath(path: string): string {
-  return MIME_TYPES[extname(path).toLowerCase()] ?? "application/octet-stream";
+  return Bun.file(path.toLowerCase()).type;
 }
 
 export async function deleteS3File(s3Path: string): Promise<void> {
