@@ -83,7 +83,7 @@ jobs:
         run: bunx playwright install
 
       - name: Run e2e tests
-        run: bunx playwright test tests/e2e
+        run: bunx playwright test e2e
         env:
           PORT: ${{ steps.ports.outputs.web }}
           DATABASE_URL: postgresql://postgres:postgres@localhost:${{ steps.ports.outputs.postgres }}/wio_test
