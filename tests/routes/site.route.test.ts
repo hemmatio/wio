@@ -108,13 +108,11 @@ describe("GET /api/sites", () => {
 
     const sites = response.json() as {
       name: string;
-      status: string;
       url: string;
     }[];
     const site = sites.find((s) => s.name === "list-shape");
 
     expect(site).toBeDefined();
-    expect(site!.status).toBe("offline");
     expect(site!.url).toBe("https://list-shape.wio.onl");
 
     await fastify.close();

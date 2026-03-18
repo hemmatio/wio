@@ -66,4 +66,3 @@ export async function getAllSites(): Promise<Site[]> {
     ORDER BY created_at DESC;
   `;
 }
-
