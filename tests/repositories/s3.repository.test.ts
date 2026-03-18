@@ -7,7 +7,9 @@ describe("mimeForPath", () => {
     expect(mimeForPath("site/style.css")).toBe("text/css;charset=utf-8");
     expect(mimeForPath("site/app.js")).toBe("text/javascript;charset=utf-8");
     expect(mimeForPath("site/app.mjs")).toBe("text/javascript;charset=utf-8");
-    expect(mimeForPath("site/data.json")).toBe("application/json;charset=utf-8");
+    expect(mimeForPath("site/data.json")).toBe(
+      "application/json;charset=utf-8",
+    );
   });
 
   test("returns correct MIME type for image extensions", () => {
