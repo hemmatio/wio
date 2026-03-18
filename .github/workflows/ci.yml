@@ -71,6 +71,27 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:${{ steps.ports.outputs.postgres }}/wio_test
           S3_ENDPOINT: http://localhost:${{ steps.ports.outputs.minio }}
 
+      - name: Start webserver
+        run: |
+          docker run --detach -p ${{ steps.ports.outputs.web }}:3000 \
+            -e PORT=${{ steps.ports.outputs.web }} \
+            -e DATABASE_URL=postgresql://postgres:postgres@localhost:${{ steps.ports.outputs.postgres }}/wio_test \
+            -e S3_ENDPOINT=http://localhost:${{ steps.ports.outputs.minio }} \
+            wio-web
+      
+      - name: Install playwright
+        run: bunx playwright install
+
+      - name: Run e2e tests
+        run: bunx playwright test tests/e2e
+        env:
+          PORT: ${{ steps.ports.outputs.web }}
+          DATABASE_URL: postgresql://postgres:postgres@localhost:${{ steps.ports.outputs.postgres }}/wio_test
+          S3_ENDPOINT: http://localhost:${{ steps.ports.outputs.minio }}
+          API_URL: http://localhost:${{ steps.ports.outputs.web }}
+
+        
+
   lint:
     runs-on: self-hosted
     timeout-minutes: 3

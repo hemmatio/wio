@@ -4,6 +4,7 @@
   "type": "module",
   "private": true,
   "devDependencies": {
+    "@playwright/test": "^1.58.2",
     "@types/bun": "latest",
     "@types/ws": "^8.18.1",
     "@typescript-eslint/eslint-plugin": "latest",
@@ -32,6 +33,7 @@
     "fastify": "^5.7.1",
     "fastify-plugin": "^5.1.0",
     "fastify-socket.io": "^5.1.0",
+    "playwright": "^1.58.2",
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3"
   },
