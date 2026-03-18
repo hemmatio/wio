@@ -224,7 +224,6 @@ export async function runStatus(): Promise<void> {
 
 interface SiteEntry {
   name: string;
-  status: string;
   url: string;
 }
 
@@ -277,15 +276,11 @@ export async function runList(args: string[]): Promise<void> {
   );
 
   const nameWidth = Math.max(...sites.map((s) => s.name.length), 4);
-  const statusWidth = 7; // "offline".length
 
   for (const site of sites) {
-    const isLive = site.status === "live";
-    const statusLabel = padRight(site.status, statusWidth);
-    const statusStr = isLive ? c.green(statusLabel) : c.dim(statusLabel);
     const urlStr = c.blue(site.url);
     const name = padRight(site.name, nameWidth);
-    console.log(`  ${name}  ${statusStr}  ${urlStr}`);
+    console.log(`  ${name}  ${urlStr}`);
   }
 
   printInfo(
