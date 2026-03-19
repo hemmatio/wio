@@ -1,16 +1,42 @@
-const PILL_MAP = { healthy: "ok", degraded: "warn", down: "bad", unknown: "neu" };
+/* global Chart */
+
+const PILL_MAP = {
+  healthy: "ok",
+  degraded: "warn",
+  down: "bad",
+  unknown: "neu",
+};
 const LOG_TYPES = ["api", "ws", "ai", "err"];
-const LOG_FILTER_LABELS = { api: "HTTP", ws: "WebSocket", ai: "AI", err: "Error" };
-const STATUS_COLOR = { ok: "rgba(39, 184, 122, 0.8)", redirect: "rgba(79, 143, 207, 0.8)", warn: "rgba(232, 151, 58, 0.8)", bad: "rgba(248, 113, 113, 0.8)" };
-const STATUS_FILTERS = { "2xx": (code) => code >= 200 && code < 300, "4xx": (code) => code >= 400 && code < 500, "5xx": (code) => code >= 500 };
-const DURATION_FILTERS = { "0-100": (dur) => dur < 100, "100-500": (dur) => dur >= 100 && dur < 500, "500-1000": (dur) => dur >= 500 && dur < 1000, "1000+": (dur) => dur >= 1000 };
+const LOG_FILTER_LABELS = {
+  api: "HTTP",
+  ws: "WebSocket",
+  ai: "AI",
+  err: "Error",
+};
+const STATUS_COLOR = {
+  ok: "rgba(39, 184, 122, 0.8)",
+  redirect: "rgba(79, 143, 207, 0.8)",
+  warn: "rgba(232, 151, 58, 0.8)",
+  bad: "rgba(248, 113, 113, 0.8)",
+};
+const STATUS_FILTERS = {
+  "2xx": (code) => code >= 200 && code < 300,
+  "4xx": (code) => code >= 400 && code < 500,
+  "5xx": (code) => code >= 500,
+};
+const DURATION_FILTERS = {
+  "0-100": (dur) => dur < 100,
+  "100-500": (dur) => dur >= 100 && dur < 500,
+  "500-1000": (dur) => dur >= 500 && dur < 1000,
+  "1000+": (dur) => dur >= 1000,
+};
 const NO_PROJECTS_HTML =
   '<div class="empty create"><div style="max-width:320px;margin:0 auto;text-align:center">' +
   '<h3 style="font:500 18px var(--sans);color:var(--text);margin:0 0 8px">No projects yet</h3>' +
   '<p style="font:15px var(--sans);color:var(--muted2);line-height:1.5;margin:0 0 16px">Create your first site with the Wio CLI. In your project directory, run:</p>' +
   '<div style="display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surf2);border:1px solid var(--border);border-radius:6px;padding:12px 16px;margin-bottom:16px"><code style="font:13px var(--mono);color:var(--text)">wio init &lt;name&gt;</code><code style="font:13px var(--mono);color:var(--text)">wio push</code></div>' +
   '<a href="https://wio.onl/docs" target="_blank" rel="noopener noreferrer">View docs -&gt;</a>' +
-  '</div></div>';
+  "</div></div>";
 
 const byId = (id) => document.getElementById(id);
 const on = (id, event, handler) => byId(id)?.addEventListener(event, handler);
@@ -33,7 +59,10 @@ function updateSortHeaders(tableSelector, sortState) {
 }
 
 function toggleAccountDropdown(open) {
-  const shouldOpen = typeof open === "boolean" ? open : !byId("accountDropdown")?.classList.contains("open");
+  const shouldOpen =
+    typeof open === "boolean"
+      ? open
+      : !byId("accountDropdown")?.classList.contains("open");
   byId("accountDropdown")?.classList.toggle("open", shouldOpen);
   byId("accountTrigger")?.classList.toggle("open", shouldOpen);
 }
@@ -68,7 +97,9 @@ function parseContent(row) {
 
 function getFilterDropdownValues(name) {
   const panel = byId(`${name}Panel`);
-  return panel ? [...panel.querySelectorAll("input:checked")].map((cb) => cb.dataset.value) : [];
+  return panel
+    ? [...panel.querySelectorAll("input:checked")].map((cb) => cb.dataset.value)
+    : [];
 }
 
 function setFilterDropdownValues(name, values) {
@@ -84,13 +115,15 @@ function getFilterDropdownLabels(name) {
   const panel = byId(`${name}Panel`);
   return panel
     ? [...panel.querySelectorAll("input:checked")].map(
-        (cb) => cb.dataset.label || cb.dataset.value
+        (cb) => cb.dataset.label || cb.dataset.value,
       )
     : [];
 }
 
 function updateFilterDropdownLabel(name, defaultLabel) {
-  const labelEl = byId(`${name}Trigger`)?.querySelector(".filter-dropdown-label");
+  const labelEl = byId(`${name}Trigger`)?.querySelector(
+    ".filter-dropdown-label",
+  );
   if (!labelEl) return;
   const labels = getFilterDropdownLabels(name);
   labelEl.textContent =
@@ -108,7 +141,9 @@ function initFilterDropdown(name, onChange, defaultLabel) {
   if (!dropdown || !trigger || !panel) return;
   trigger.addEventListener("click", (e) => {
     e.stopPropagation();
-    document.querySelectorAll(".filter-dropdown.open").forEach((d) => d !== dropdown && d.classList.remove("open"));
+    document
+      .querySelectorAll(".filter-dropdown.open")
+      .forEach((d) => d !== dropdown && d.classList.remove("open"));
     dropdown.classList.toggle("open");
   });
   panel.querySelectorAll("input").forEach((cb) => {
@@ -121,11 +156,15 @@ function initFilterDropdown(name, onChange, defaultLabel) {
 }
 
 function initFilterDropdowns(configs) {
-  configs.forEach(({ name, onChange, defaultLabel }) => initFilterDropdown(name, onChange, defaultLabel));
+  configs.forEach(({ name, onChange, defaultLabel }) =>
+    initFilterDropdown(name, onChange, defaultLabel),
+  );
 }
 
 document.addEventListener("click", () => {
-  document.querySelectorAll(".filter-dropdown.open").forEach((d) => d.classList.remove("open"));
+  document
+    .querySelectorAll(".filter-dropdown.open")
+    .forEach((d) => d.classList.remove("open"));
 });
 
 function updateLogsFilterActiveState() {
@@ -134,10 +173,19 @@ function updateLogsFilterActiveState() {
   const timeWrap = byId("logsFilterTimeWrap");
   const statusEl = byId("logsFilterStatusDropdown");
   const durationEl = byId("logsFilterDurationDropdown");
-  typeEl?.classList.toggle("active", getFilterDropdownValues("logsFilterType").length > 0);
+  typeEl?.classList.toggle(
+    "active",
+    getFilterDropdownValues("logsFilterType").length > 0,
+  );
   timeWrap?.classList.toggle("active", timeEl?.value !== "any");
-  statusEl?.classList.toggle("active", getFilterDropdownValues("logsFilterStatus").length > 0);
-  durationEl?.classList.toggle("active", getFilterDropdownValues("logsFilterDuration").length > 0);
+  statusEl?.classList.toggle(
+    "active",
+    getFilterDropdownValues("logsFilterStatus").length > 0,
+  );
+  durationEl?.classList.toggle(
+    "active",
+    getFilterDropdownValues("logsFilterDuration").length > 0,
+  );
 }
 
 function getData() {
@@ -160,14 +208,18 @@ function initSites() {
 
 function renderComboOpts(query) {
   const q = (query || "").toLowerCase();
-  const filtered = q ? sitesData.filter((s) => s.label.toLowerCase().includes(q)) : sitesData;
+  const filtered = q
+    ? sitesData.filter((s) => s.label.toLowerCase().includes(q))
+    : sitesData;
   const optsEl = byId("comboOpts");
   if (!optsEl) return;
   optsEl.innerHTML = filtered
     .map((s) => {
       const sel = s.val === selectedSite?.val ? " sel" : "";
-      return `<div class="dropdown-item combo-opt${sel}" data-val="${escapeHTML(s.val)}">` +
-        `<span>${escapeHTML(s.label)}</span></div>`;
+      return (
+        `<div class="dropdown-item combo-opt${sel}" data-val="${escapeHTML(s.val)}">` +
+        `<span>${escapeHTML(s.label)}</span></div>`
+      );
     })
     .join("");
   optsEl.querySelectorAll(".combo-opt").forEach((el) => {
@@ -207,7 +259,8 @@ document.addEventListener("click", (e) => {
   const wrap = byId("comboWrap");
   const accountWrap = byId("accountWrap");
   if (wrap && !wrap.contains(e.target)) closeCombo();
-  if (accountWrap && !accountWrap.contains(e.target)) toggleAccountDropdown(false);
+  if (accountWrap && !accountWrap.contains(e.target))
+    toggleAccountDropdown(false);
 });
 
 function formatRelativeTime(dateStr) {
@@ -237,8 +290,12 @@ function go(el) {
   const page = el?.dataset?.page || el;
   if (currentPage === page) return;
   currentPage = page;
-  document.querySelector(".shell")?.classList.toggle("projects-only", page === "projects");
-  document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("on"));
+  document
+    .querySelector(".shell")
+    ?.classList.toggle("projects-only", page === "projects");
+  document
+    .querySelectorAll(".nav-item")
+    .forEach((n) => n.classList.remove("on"));
   document.querySelector(`[data-page="${page}"]`)?.classList.add("on");
   document.querySelectorAll(".page").forEach((p) => p.classList.remove("on"));
   const logsPage = byId("p-logs");
@@ -301,7 +358,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const filterType = link.dataset.filterType;
       if (page === "logs") {
         if (filterStatus) {
-          const statusValues = filterStatus.split(",").map((s) => s.trim()).filter(Boolean);
+          const statusValues = filterStatus
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
           setFilterDropdownValues("logsFilterStatus", statusValues);
         }
         if (filterType) {
@@ -322,7 +382,8 @@ document.addEventListener("DOMContentLoaded", () => {
       th.addEventListener("click", () => {
         const col = th.dataset.sort;
         const isActive = sortState.col === col;
-        sortState.order = isActive && sortState.order === "asc" ? "desc" : "asc";
+        sortState.order =
+          isActive && sortState.order === "asc" ? "desc" : "asc";
         sortState.col = col;
         onSort();
       });
@@ -340,9 +401,14 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     const token = window.__DASHBOARD_DATA__?.user?.tag;
     if (!token) return;
-    const btn = e.currentTarget, origHTML = btn.innerHTML;
-    const copiedHTML = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 4L6 11 3 8"/></svg> Copied';
-    const done = () => { btn.classList.remove("copied"); btn.innerHTML = origHTML; };
+    const btn = e.currentTarget,
+      origHTML = btn.innerHTML;
+    const copiedHTML =
+      '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 4L6 11 3 8"/></svg> Copied';
+    const done = () => {
+      btn.classList.remove("copied");
+      btn.innerHTML = origHTML;
+    };
     try {
       await navigator.clipboard.writeText(token);
     } catch {
@@ -359,7 +425,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   on("logoutBtn", "click", (e) => {
     e.preventDefault();
-    document.cookie = "wio-session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    document.cookie =
+      "wio-session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
     window.location.href = "/login";
   });
   on("logsSearch", "input", () => renderLogs());
@@ -372,14 +439,34 @@ document.addEventListener("DOMContentLoaded", () => {
     renderLogs();
     updateLogsFilterActiveState();
   };
-  const onStatusChange = () => { eventsCurrentPage = 1; fetchEventsData(); renderLogs(); updateLogsFilterActiveState(); };
-  const onDurationChange = () => { renderLogs(); updateLogsFilterActiveState(); };
+  const onStatusChange = () => {
+    eventsCurrentPage = 1;
+    fetchEventsData();
+    renderLogs();
+    updateLogsFilterActiveState();
+  };
+  const onDurationChange = () => {
+    renderLogs();
+    updateLogsFilterActiveState();
+  };
   initFilterDropdowns([
     { name: "logsFilterType", onChange: onTypeChange, defaultLabel: "Type" },
-    { name: "logsFilterStatus", onChange: onStatusChange, defaultLabel: "Status" },
-    { name: "logsFilterDuration", onChange: onDurationChange, defaultLabel: "Duration" },
+    {
+      name: "logsFilterStatus",
+      onChange: onStatusChange,
+      defaultLabel: "Status",
+    },
+    {
+      name: "logsFilterDuration",
+      onChange: onDurationChange,
+      defaultLabel: "Duration",
+    },
   ]);
-  on("trafficTimeRange", "change", () => currentPage === "traffic" && fetchTrafficData());
+  on(
+    "trafficTimeRange",
+    "change",
+    () => currentPage === "traffic" && fetchTrafficData(),
+  );
   on("logsFilterTime", "change", onStatusChange);
   on("detailClose", "click", closeDetail);
   on("detailPrev", "click", () => navDetail(-1));
@@ -400,7 +487,9 @@ function fetchViewData() {
 
 async function fetchOverviewData() {
   try {
-    const url = currentSiteId ? `/api/metrics/${currentSiteId}` : "/api/metrics/overview";
+    const url = currentSiteId
+      ? `/api/metrics/${currentSiteId}`
+      : "/api/metrics/overview";
     const res = await fetch(url);
     const data = await res.json();
     updateOverview(data);
@@ -424,7 +513,7 @@ async function fetchTrafficData() {
   try {
     const siteId =
       currentSiteId === "overview" || !currentSiteId
-        ? (selectedSite?.val || sitesData[0]?.val)
+        ? selectedSite?.val || sitesData[0]?.val
         : currentSiteId;
     if (!siteId) {
       updateTraffic({ trafficVolume: [], allPaths: [] });
@@ -445,10 +534,11 @@ async function fetchEventsData(append = false) {
     const needsErr = statusFilters.some((s) => ["4xx", "5xx"].includes(s));
     let types = LOG_TYPES.filter((t) => filterState[t]);
     if (needsErr && !types.includes("err")) types = [...types, "err"];
-    const typeParam = types.length === LOG_TYPES.length ? "all" : types.join(",");
+    const typeParam =
+      types.length === LOG_TYPES.length ? "all" : types.join(",");
     const since = byId("logsFilterTime")?.value || "any";
     const res = await fetch(
-      `/api/metrics/events/${currentSiteId}?page=${eventsCurrentPage}&type=${typeParam}&since=${since}`
+      `/api/metrics/events/${currentSiteId}?page=${eventsCurrentPage}&type=${typeParam}&since=${since}`,
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -457,13 +547,13 @@ async function fetchEventsData(append = false) {
     else logEvents = events;
     updateEventsTable(events, append);
     const loadWrap = byId("loadMoreLogsWrap");
-    if (loadWrap) loadWrap.style.display = events.length >= 50 ? "block" : "none";
+    if (loadWrap)
+      loadWrap.style.display = events.length >= 50 ? "block" : "none";
   } catch (e) {
     console.error("Failed to fetch events", e);
     const tbody = byId("logsBody");
     if (tbody) {
-      tbody.innerHTML =
-        `<tr><td colspan="5" class="log-empty">Error loading events. ${escapeHTML(e.message)}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="log-empty">Error loading events. ${escapeHTML(e.message)}</td></tr>`;
     }
   }
 }
@@ -471,9 +561,9 @@ async function fetchEventsData(append = false) {
 function buildTimeSlots(since) {
   const now = new Date();
   const is24h = since === "24h";
-  const n = is24h ? 24 : (since === "7d" ? 7 : since === "30d" ? 30 : 90);
+  const n = is24h ? 24 : since === "7d" ? 7 : since === "30d" ? 30 : 90;
   const slots = [];
-  for (let i = (is24h ? 23 : n - 1); i >= 0; i--) {
+  for (let i = is24h ? 23 : n - 1; i >= 0; i--) {
     const t = new Date(now);
     if (is24h) {
       t.setHours(t.getHours() - i);
@@ -485,11 +575,19 @@ function buildTimeSlots(since) {
     }
     slots.push(t);
   }
-  const labels = is24h ? slots.map((h) => h.toLocaleTimeString([], { hour: "2-digit" })) : slots.map((d) => d.toLocaleDateString([], { month: "short", day: "numeric" }));
+  const labels = is24h
+    ? slots.map((h) => h.toLocaleTimeString([], { hour: "2-digit" }))
+    : slots.map((d) =>
+        d.toLocaleDateString([], { month: "short", day: "numeric" }),
+      );
   const toKey = (d) => {
     const x = new Date(d);
-    if (is24h) x.setMinutes(0, 0, 0), x.setSeconds(0, 0);
-    else x.setHours(0, 0, 0, 0);
+    if (is24h) {
+      x.setMinutes(0, 0, 0);
+      x.setSeconds(0, 0);
+    } else {
+      x.setHours(0, 0, 0, 0);
+    }
     return x.getTime();
   };
   return { slots, labels, toKey };
@@ -520,7 +618,8 @@ function updateDeployCard() {
   visitBtn.href = site.url;
   urlEl.href = site.url;
   urlEl.textContent = site.url;
-  if (statusEl) statusEl.textContent = "Created " + formatRelativeTime(site.created_at);
+  if (statusEl)
+    statusEl.textContent = "Created " + formatRelativeTime(site.created_at);
 }
 
 function updateDeploySystemStatus(data) {
@@ -590,8 +689,16 @@ function updateOverview(data) {
     }
     el.textContent = t;
     const dir = invert
-      ? (t?.startsWith("-") ? "up" : t?.startsWith("+") ? "dn" : "neu")
-      : (t?.startsWith("+") ? "up" : t?.startsWith("-") ? "dn" : "neu");
+      ? t?.startsWith("-")
+        ? "up"
+        : t?.startsWith("+")
+          ? "dn"
+          : "neu"
+      : t?.startsWith("+")
+        ? "up"
+        : t?.startsWith("-")
+          ? "dn"
+          : "neu";
     el.className = "stat-trend " + dir;
     el.style.display = "";
   };
@@ -600,15 +707,26 @@ function updateOverview(data) {
   setTrend(respTrendEl, data.avgResponseTimeTrend, true);
   const { slots, labels, toKey } = buildTimeSlots("24h");
   if (overviewActivityChart) {
-    const pvMap = new Map((data.pageViews || []).map((r) => [toKey(r.hour), Number(r.count) || 0]));
+    const pvMap = new Map(
+      (data.pageViews || []).map((r) => [toKey(r.hour), Number(r.count) || 0]),
+    );
     overviewActivityChart.data.labels = labels;
-    overviewActivityChart.data.datasets[0].data = slots.map((h) => pvMap.get(toKey(h)) ?? 0);
+    overviewActivityChart.data.datasets[0].data = slots.map(
+      (h) => pvMap.get(toKey(h)) ?? 0,
+    );
     overviewActivityChart.update();
   }
   if (overviewProblemsChart) {
-    const errMap = new Map((data.errorsOverTime || []).map((r) => [toKey(r.hour), Number(r.count) || 0]));
+    const errMap = new Map(
+      (data.errorsOverTime || []).map((r) => [
+        toKey(r.hour),
+        Number(r.count) || 0,
+      ]),
+    );
     overviewProblemsChart.data.labels = labels;
-    overviewProblemsChart.data.datasets[0].data = slots.map((h) => errMap.get(toKey(h)) ?? 0);
+    overviewProblemsChart.data.datasets[0].data = slots.map(
+      (h) => errMap.get(toKey(h)) ?? 0,
+    );
     overviewProblemsChart.update();
   }
   if (overviewRoutesChart) {
@@ -620,17 +738,23 @@ function updateOverview(data) {
       const path = p.path || "/";
       return path.slice(0, 35) + (path.length > 35 ? "…" : "");
     });
-    overviewRoutesChart.data.datasets[0].data = paths.map((p) => Number(p.total_hits) || 0);
+    overviewRoutesChart.data.datasets[0].data = paths.map(
+      (p) => Number(p.total_hits) || 0,
+    );
     overviewRoutesChart.update();
   }
 }
 
 function getEventType(row) {
   const content = parseContent(row);
-  if (row.msg === "incoming request" || row.msg === "request completed") return "http";
+  if (row.msg === "incoming request" || row.msg === "request completed")
+    return "http";
   if (content?.event === "ai_prompt") return "ai";
   if (content?.event?.startsWith("ws_")) return "ws";
-  if (content?.error || (content?.res?.statusCode && Number(content.res.statusCode) >= 400)) {
+  if (
+    content?.error ||
+    (content?.res?.statusCode && Number(content.res.statusCode) >= 400)
+  ) {
     return "err";
   }
   return "http";
@@ -668,10 +792,14 @@ function updateTraffic(data, since = "24h") {
     toggleDisplay("trafficStatusCodesChartWrap", hasData, "");
     toggleDisplay("trafficStatusCodesEmpty", !hasData, "flex");
     if (hasData) {
-      trafficStatusCodesChart.data.labels = sc.map((r) => String(r.status_code || "?"));
-      trafficStatusCodesChart.data.datasets[0].data = sc.map((r) => Number(r.count) || 0);
-      trafficStatusCodesChart.data.datasets[0].backgroundColor = sc.map(
-        (r) => statusCodeColor(r.status_code)
+      trafficStatusCodesChart.data.labels = sc.map((r) =>
+        String(r.status_code || "?"),
+      );
+      trafficStatusCodesChart.data.datasets[0].data = sc.map(
+        (r) => Number(r.count) || 0,
+      );
+      trafficStatusCodesChart.data.datasets[0].backgroundColor = sc.map((r) =>
+        statusCodeColor(r.status_code),
       );
     } else {
       trafficStatusCodesChart.data.labels = [];
@@ -681,9 +809,16 @@ function updateTraffic(data, since = "24h") {
   }
   if (trafficVolumeChart) {
     const { slots, labels, toKey } = buildTimeSlots(since);
-    const tvMap = new Map((data.trafficVolume || []).map((r) => [toKey(r.hour), Number(r.count) || 0]));
+    const tvMap = new Map(
+      (data.trafficVolume || []).map((r) => [
+        toKey(r.hour),
+        Number(r.count) || 0,
+      ]),
+    );
     trafficVolumeChart.data.labels = labels;
-    trafficVolumeChart.data.datasets[0].data = slots.map((s) => tvMap.get(toKey(s)) ?? 0);
+    trafficVolumeChart.data.datasets[0].data = slots.map(
+      (s) => tvMap.get(toKey(s)) ?? 0,
+    );
     trafficVolumeChart.update();
   }
 }
@@ -699,9 +834,16 @@ function renderAllPaths() {
       const bp = (b.path || "").toLowerCase();
       return asc * (ap < bp ? -1 : ap > bp ? 1 : 0);
     }
-    if (col === "hits") return asc * ((Number(a.total_hits) || 0) - (Number(b.total_hits) || 0));
-    if (col === "avg") return asc * ((Number(a.avg_response) || 0) - (Number(b.avg_response) || 0));
-    if (col === "max") return asc * ((Number(a.max_response) || 0) - (Number(b.max_response) || 0));
+    if (col === "hits")
+      return asc * ((Number(a.total_hits) || 0) - (Number(b.total_hits) || 0));
+    if (col === "avg")
+      return (
+        asc * ((Number(a.avg_response) || 0) - (Number(b.avg_response) || 0))
+      );
+    if (col === "max")
+      return (
+        asc * ((Number(a.max_response) || 0) - (Number(b.max_response) || 0))
+      );
     return 0;
   });
   const hasData = sorted.length > 0;
@@ -732,7 +874,8 @@ function getStatusFromContent(content, type) {
   if (content.res?.statusCode) {
     const c = Number(content.res.statusCode);
     const status = c === 101 ? "ok" : String(c);
-    const statusClass = c < 400 ? "badge-ok" : c < 500 ? "badge-warn" : "badge-bad";
+    const statusClass =
+      c < 400 ? "badge-ok" : c < 500 ? "badge-warn" : "badge-bad";
     return { status, statusClass };
   }
   if (content.error) return { status: "ERR", statusClass: "badge-bad" };
@@ -750,14 +893,19 @@ function buildLogRow(row, index) {
   const content = parseContent(row);
   const type = getEventType(row);
   const d = new Date(row.time);
-  const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase();
+  const dateStr = d
+    .toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    .toUpperCase();
   const timeStr = d.toTimeString().slice(0, 12);
   let path = content.req?.url || content.wsEvent || content.error || "/";
   if (content.promptLength) path = `prompt: ${content.promptLength} chars`;
   const { status, statusClass } = getStatusFromContent(content, type);
-  const dur = content.responseTime ? `${Math.round(content.responseTime)}ms` : "—";
+  const dur = content.responseTime
+    ? `${Math.round(content.responseTime)}ms`
+    : "—";
   const pathStr = String(path);
-  const pathDisplay = pathStr.length > 50 ? pathStr.slice(0, 47) + "…" : pathStr;
+  const pathDisplay =
+    pathStr.length > 50 ? pathStr.slice(0, 47) + "…" : pathStr;
   const selClass = selectedLogIndex === index ? "selected" : "";
   const badgeClass = typeBadgeClass(type);
   const badgeLabel = typeLabel(type);
@@ -786,13 +934,17 @@ function matchesLogFilter(r, opts = {}) {
   if (opts.typeOnly) return true;
   const statusFilters = getFilterDropdownValues("logsFilterStatus");
   if (statusFilters.length > 0) {
-    const statusCode = content.res?.statusCode != null ? Number(content.res.statusCode) : null;
-    const matches = statusFilters.some((sf) => statusCode != null && STATUS_FILTERS[sf]?.(statusCode));
+    const statusCode =
+      content.res?.statusCode != null ? Number(content.res.statusCode) : null;
+    const matches = statusFilters.some(
+      (sf) => statusCode != null && STATUS_FILTERS[sf]?.(statusCode),
+    );
     if (!matches) return false;
   }
   const durationFilters = getFilterDropdownValues("logsFilterDuration");
   if (durationFilters.length > 0) {
-    const dur = content.responseTime != null ? Number(content.responseTime) : null;
+    const dur =
+      content.responseTime != null ? Number(content.responseTime) : null;
     if (dur == null) return false;
     const matches = durationFilters.some((df) => DURATION_FILTERS[df]?.(dur));
     if (!matches) return false;
@@ -801,8 +953,10 @@ function matchesLogFilter(r, opts = {}) {
   if (q) {
     const path = content.req?.url || content.wsEvent || content.error || "";
     const siteId = content.siteId != null ? Number(content.siteId) : null;
-    const site = siteId != null ? (sitesData.find((x) => x.id === siteId)?.name || "") : "";
-    const searchable = `${path} ${site} ${content.res?.statusCode || ""}`.toLowerCase();
+    const site =
+      siteId != null ? sitesData.find((x) => x.id === siteId)?.name || "" : "";
+    const searchable =
+      `${path} ${site} ${content.res?.statusCode || ""}`.toLowerCase();
     if (!searchable.includes(q)) return false;
   }
   return true;
@@ -813,7 +967,8 @@ function renderLogs() {
   const tbody = byId("logsBody");
   if (!tbody) return;
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="5" class="log-empty">No logs match your filter</td></tr>';
+    tbody.innerHTML =
+      '<tr><td colspan="5" class="log-empty">No logs match your filter</td></tr>';
     const loadWrap = byId("loadMoreLogsWrap");
     if (loadWrap) loadWrap.style.display = "none";
     updateLogsSortUI();
@@ -824,15 +979,26 @@ function renderLogs() {
   const sorted = [...filtered].sort((a, b) => {
     const contentA = parseContent(a);
     const contentB = parseContent(b);
-    if (col === "time") return asc * (new Date(a.time).getTime() - new Date(b.time).getTime());
+    if (col === "time")
+      return asc * (new Date(a.time).getTime() - new Date(b.time).getTime());
     if (col === "type") {
       const typeA = getEventType(a);
       const typeB = getEventType(b);
       return asc * (typeA < typeB ? -1 : typeA > typeB ? 1 : 0);
     }
     if (col === "path") {
-      const pathA = (contentA.req?.url || contentA.wsEvent || contentA.error || "").toLowerCase();
-      const pathB = (contentB.req?.url || contentB.wsEvent || contentB.error || "").toLowerCase();
+      const pathA = (
+        contentA.req?.url ||
+        contentA.wsEvent ||
+        contentA.error ||
+        ""
+      ).toLowerCase();
+      const pathB = (
+        contentB.req?.url ||
+        contentB.wsEvent ||
+        contentB.error ||
+        ""
+      ).toLowerCase();
       return asc * (pathA < pathB ? -1 : 1);
     }
     if (col === "status") {
@@ -855,8 +1021,10 @@ function renderLogs() {
       return asc * (sa - sb);
     }
     if (col === "dur") {
-      const durA = contentA.responseTime != null ? Number(contentA.responseTime) : -1;
-      const durB = contentB.responseTime != null ? Number(contentB.responseTime) : -1;
+      const durA =
+        contentA.responseTime != null ? Number(contentA.responseTime) : -1;
+      const durB =
+        contentB.responseTime != null ? Number(contentB.responseTime) : -1;
       return asc * (durA - durB);
     }
     return 0;
@@ -865,10 +1033,13 @@ function renderLogs() {
     .map((r) => buildLogRow(r, logEvents.indexOf(r)))
     .join("");
   const loadWrap = byId("loadMoreLogsWrap");
-  if (loadWrap) loadWrap.style.display = logEvents.length >= 50 ? "block" : "none";
+  if (loadWrap)
+    loadWrap.style.display = logEvents.length >= 50 ? "block" : "none";
   updateLogsSortUI();
   tbody.querySelectorAll("tr[data-index]").forEach((tr) => {
-    tr.addEventListener("click", () => openDetail(parseInt(tr.dataset.index, 10)));
+    tr.addEventListener("click", () =>
+      openDetail(parseInt(tr.dataset.index, 10)),
+    );
   });
 }
 
@@ -889,7 +1060,8 @@ function openDetail(index) {
 
   const content = parseContent(row);
   const type = getEventType(row);
-  const method = type === "http" ? (content.req?.method || "GET") : typeLabel(type);
+  const method =
+    type === "http" ? content.req?.method || "GET" : typeLabel(type);
   const path = content.req?.url || content.wsEvent || content.error || "/";
   const { status, statusClass } = getStatusFromContent(content, type);
   byId("d-method").textContent = method;
@@ -898,7 +1070,8 @@ function openDetail(index) {
   statusEl.textContent = status;
   statusEl.className = "detail-status-hdr " + statusClass;
   const siteId = content.siteId != null ? Number(content.siteId) : null;
-  const siteName = siteId != null ? (sitesData.find((x) => x.id === siteId)?.label || "—") : "—";
+  const siteName =
+    siteId != null ? sitesData.find((x) => x.id === siteId)?.label || "—" : "—";
   const d = new Date(row.time);
   const bodyHtml =
     `<div class="tl-entry"><div class="tl-label"><div class="tl-circle"></div> Request started ` +
@@ -922,7 +1095,9 @@ function closeDetail() {
 
 function navDetail(dir) {
   const filtered = logEvents.filter((r) => matchesLogFilter(r));
-  const idx = filtered.findIndex((r) => logEvents.indexOf(r) === selectedLogIndex);
+  const idx = filtered.findIndex(
+    (r) => logEvents.indexOf(r) === selectedLogIndex,
+  );
   const next = filtered[idx + dir];
   if (next) openDetail(logEvents.indexOf(next));
 }
@@ -932,12 +1107,25 @@ function renderProjects() {
   const sort = byId("projSort")?.value || "activity";
   let list = sitesData
     .filter((s) => s.id)
-    .filter((p) => !q || p.label.toLowerCase().includes(q) || p.name?.toLowerCase().includes(q));
-  if (sort === "name") list = [...list].sort((a, b) => (a.label || "").localeCompare(b.label || ""));
-  else list = [...list].sort((a, b) => (new Date(b.created_at) || 0) - (new Date(a.created_at) || 0));
+    .filter(
+      (p) =>
+        !q ||
+        p.label.toLowerCase().includes(q) ||
+        p.name?.toLowerCase().includes(q),
+    );
+  if (sort === "name")
+    list = [...list].sort((a, b) =>
+      (a.label || "").localeCompare(b.label || ""),
+    );
+  else
+    list = [...list].sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
   const grid = byId("projGrid");
   if (!grid) return;
-  const statusLabel = (s) => (s === "down" ? "Down" : s === "degraded" ? "Degraded" : "Healthy");
+  const statusLabel = (s) =>
+    s === "down" ? "Down" : s === "degraded" ? "Degraded" : "Healthy";
   if (list.length === 0) {
     const hasSites = sitesData.filter((s) => s.id).length > 0;
     if (hasSites) {
@@ -995,28 +1183,41 @@ const chartCommon = {
 
 const lineGrad = (ctx, chart, c) => {
   if (!chart?.chartArea) return c;
-  const g = ctx.createLinearGradient(0, chart.chartArea.top, 0, chart.chartArea.bottom);
+  const g = ctx.createLinearGradient(
+    0,
+    chart.chartArea.top,
+    0,
+    chart.chartArea.bottom,
+  );
   g.addColorStop(0, c);
   g.addColorStop(1, c.replace("0.3", "0"));
   return g;
 };
 
-function createLineChart(ctx, { label, borderColor, bgColor, tooltipUnit, stepSize }) {
+function createLineChart(
+  ctx,
+  { label, borderColor, bgColor, tooltipUnit, stepSize },
+) {
   return new Chart(ctx, {
     type: "line",
     data: {
       labels: [],
-      datasets: [{
-        label,
-        data: [],
-        borderColor,
-        backgroundColor: typeof bgColor === "function" ? bgColor : (c) => lineGrad(c.chart.ctx, c.chart, bgColor),
-        borderWidth: 2,
-        fill: true,
-        tension: 0.4,
-        pointRadius: 0,
-        pointHoverRadius: 5,
-      }],
+      datasets: [
+        {
+          label,
+          data: [],
+          borderColor,
+          backgroundColor:
+            typeof bgColor === "function"
+              ? bgColor
+              : (c) => lineGrad(c.chart.ctx, c.chart, bgColor),
+          borderWidth: 2,
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+        },
+      ],
     },
     options: {
       ...chartCommon,
@@ -1027,19 +1228,25 @@ function createLineChart(ctx, { label, borderColor, bgColor, tooltipUnit, stepSi
           ...chartCommon.scales.y,
           min: 0,
           suggestedMax: 10,
-          ...(stepSize && { ticks: { ...chartCommon.scales.y.ticks, stepSize } }),
+          ...(stepSize && {
+            ticks: { ...chartCommon.scales.y.ticks, stepSize },
+          }),
         },
       },
       plugins: {
         ...chartCommon.plugins,
-        tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.y} ${tooltipUnit}` } },
+        tooltip: {
+          callbacks: { label: (ctx) => `${ctx.parsed.y} ${tooltipUnit}` },
+        },
       },
     },
   });
 }
 
 function initCharts() {
-  const ctxActivity = document.getElementById("overviewActivityChart")?.getContext("2d");
+  const ctxActivity = document
+    .getElementById("overviewActivityChart")
+    ?.getContext("2d");
   if (ctxActivity) {
     overviewActivityChart = createLineChart(ctxActivity, {
       label: "Requests",
@@ -1049,19 +1256,34 @@ function initCharts() {
     });
   }
 
-  const ctxProblems = document.getElementById("overviewProblemsChart")?.getContext("2d");
+  const ctxProblems = document
+    .getElementById("overviewProblemsChart")
+    ?.getContext("2d");
   if (ctxProblems) {
     const problemsBg = (c) => {
-      const g = c.chart.ctx.createLinearGradient(0, c.chart.chartArea?.bottom || 0, 0, c.chart.chartArea?.top || 0);
+      const g = c.chart.ctx.createLinearGradient(
+        0,
+        c.chart.chartArea?.bottom || 0,
+        0,
+        c.chart.chartArea?.top || 0,
+      );
       g.addColorStop(0, "rgba(91, 155, 216, 0.4)");
       g.addColorStop(1, "rgba(248, 113, 113, 0.4)");
       return g;
     };
-    overviewProblemsChart = createLineChart(ctxProblems, { label: "Errors", borderColor: "#f87171", bgColor: problemsBg, tooltipUnit: "errors", stepSize: 1 });
+    overviewProblemsChart = createLineChart(ctxProblems, {
+      label: "Errors",
+      borderColor: "#f87171",
+      bgColor: problemsBg,
+      tooltipUnit: "errors",
+      stepSize: 1,
+    });
     overviewProblemsChart.data.datasets[0].spanGaps = true;
   }
 
-  const ctxRoutes = document.getElementById("overviewRoutesChart")?.getContext("2d");
+  const ctxRoutes = document
+    .getElementById("overviewRoutesChart")
+    ?.getContext("2d");
   if (ctxRoutes) {
     const routesScaleY = {
       grid: { display: false },
@@ -1082,16 +1304,18 @@ function initCharts() {
       type: "bar",
       data: {
         labels: [],
-        datasets: [{
-          label: "Requests",
-          data: [],
-          backgroundColor: "rgba(79, 143, 207, 0.5)",
-          borderColor: "#4f8fcf",
-          borderWidth: 1,
-          borderRadius: 4,
-          barThickness: "flex",
-          maxBarThickness: 24,
-        }],
+        datasets: [
+          {
+            label: "Requests",
+            data: [],
+            backgroundColor: "rgba(79, 143, 207, 0.5)",
+            borderColor: "#4f8fcf",
+            borderWidth: 1,
+            borderRadius: 4,
+            barThickness: "flex",
+            maxBarThickness: 24,
+          },
+        ],
       },
       options: {
         indexAxis: "y",
@@ -1099,7 +1323,9 @@ function initCharts() {
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.x} requests` } },
+          tooltip: {
+            callbacks: { label: (ctx) => `${ctx.parsed.x} requests` },
+          },
         },
         scales: {
           x: {
@@ -1118,18 +1344,22 @@ function initCharts() {
     });
   }
 
-  const ctxStatusCodes = document.getElementById("trafficStatusCodesChart")?.getContext("2d");
+  const ctxStatusCodes = document
+    .getElementById("trafficStatusCodesChart")
+    ?.getContext("2d");
   if (ctxStatusCodes) {
     trafficStatusCodesChart = new Chart(ctxStatusCodes, {
       type: "pie",
       data: {
         labels: [],
-        datasets: [{
-          data: [],
-          backgroundColor: [],
-          borderColor: "var(--surface)",
-          borderWidth: 2,
-        }],
+        datasets: [
+          {
+            data: [],
+            backgroundColor: [],
+            borderColor: "var(--surface)",
+            borderWidth: 2,
+          },
+        ],
       },
       options: {
         responsive: true,
@@ -1148,7 +1378,8 @@ function initCharts() {
             callbacks: {
               label: (ctx) => {
                 const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
-                const pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : 0;
+                const pct =
+                  total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : 0;
                 return `${ctx.label}: ${ctx.raw} (${pct}%)`;
               },
             },
@@ -1158,7 +1389,9 @@ function initCharts() {
     });
   }
 
-  const ctxTraffic = document.getElementById("trafficVolumeChart")?.getContext("2d");
+  const ctxTraffic = document
+    .getElementById("trafficVolumeChart")
+    ?.getContext("2d");
   if (ctxTraffic) {
     trafficVolumeChart = createLineChart(ctxTraffic, {
       label: "Requests",

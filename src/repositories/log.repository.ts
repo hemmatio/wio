@@ -181,7 +181,9 @@ function getTimeClause(since: string): string {
 export async function getAllPaths(siteIds: number[], since = "24h") {
   const timeClause = getTimeClause(since);
   const inClause =
-    siteIds.length > 0 ? `(${siteIds.map((id) => Number(id)).join(",")})` : "(0)";
+    siteIds.length > 0
+      ? `(${siteIds.map((id) => Number(id)).join(",")})`
+      : "(0)";
   const result = await sql.unsafe(
     `SELECT 
       req.content->'req'->>'url' as path,
@@ -201,7 +203,10 @@ export async function getAllPaths(siteIds: number[], since = "24h") {
   return result;
 }
 
-function getTrafficVolumeConfig(since: string): { trunc: string; interval: string } {
+function getTrafficVolumeConfig(since: string): {
+  trunc: string;
+  interval: string;
+} {
   if (since === "24h") return { trunc: "hour", interval: "24 hours" };
   if (since === "7d") return { trunc: "day", interval: "7 days" };
   if (since === "30d") return { trunc: "day", interval: "30 days" };
@@ -237,10 +242,13 @@ export async function getFilteredEvents(
   const limit = Math.min(Math.max(1, pageSize), MAX_PAGE_SIZE);
   let timeClause = "";
   if (since === "1h") timeClause = "AND time >= NOW() - INTERVAL '1 hour'";
-  else if (since === "6h") timeClause = "AND time >= NOW() - INTERVAL '6 hours'";
-  else if (since === "24h") timeClause = "AND time >= NOW() - INTERVAL '24 hours'";
+  else if (since === "6h")
+    timeClause = "AND time >= NOW() - INTERVAL '6 hours'";
+  else if (since === "24h")
+    timeClause = "AND time >= NOW() - INTERVAL '24 hours'";
   else if (since === "7d") timeClause = "AND time >= NOW() - INTERVAL '7 days'";
-  else if (since === "30d") timeClause = "AND time >= NOW() - INTERVAL '30 days'";
+  else if (since === "30d")
+    timeClause = "AND time >= NOW() - INTERVAL '30 days'";
 
   let typeFilter = "";
   if (type && type !== "all") {

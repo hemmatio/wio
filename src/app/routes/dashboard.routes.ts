@@ -212,7 +212,9 @@ export async function dashboardRoutes(fastify: FastifyInstance) {
       const rows = await getPerSiteMetrics(siteIds);
       const perSite: Record<number, string> = {};
       for (const s of sites) {
-        const row = rows.find((r: { site_id?: unknown }) => Number(r.site_id) === s.id);
+        const row = rows.find(
+          (r: { site_id?: unknown }) => Number(r.site_id) === s.id,
+        );
         const totalRequests = Number(row?.total_requests || 0);
         const errorCount = Number(row?.error_count || 0);
         const avgResponse = Number(row?.avg_response_time || 0);
@@ -228,10 +230,16 @@ export async function dashboardRoutes(fastify: FastifyInstance) {
 
     api.get("/api/metrics/events/:siteId", async (request, reply) => {
       const siteIdParam = (request.params as { siteId: string }).siteId;
-      const query = request.query as { page?: string; type?: string; since?: string };
+      const query = request.query as {
+        page?: string;
+        type?: string;
+        since?: string;
+      };
       const page = Number(query.page || 1);
       const type = query.type || "all";
-      const since = ["any", "1h", "6h", "24h", "7d", "30d"].includes(query.since || "")
+      const since = ["any", "1h", "6h", "24h", "7d", "30d"].includes(
+        query.since || "",
+      )
         ? query.since
         : "any";
       const pageSize = 50;
