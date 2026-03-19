@@ -8,8 +8,8 @@ import sensible from "@fastify/sensible";
 import ejs from "ejs";
 import { fileURLToPath } from "node:url";
 import { appRoutes } from "../src/app/routes";
-import { registerErrorHandler } from "../src/plugins/error-handler";
 import { siteRoutes } from "../src/site/routes";
+import { registerErrorHandler } from "../src/plugins/error-handler";
 
 const viewsRoot = fileURLToPath(new URL("../src/views", import.meta.url));
 
@@ -77,9 +77,9 @@ export async function assertRecordsInDb(
 ) {
   const result = await sql`
     SELECT *
-    FROM relations r 
-    JOIN sites s ON r.site_id = s.id 
-    WHERE r.relation_name = ${relationName} 
+    FROM relations r
+    JOIN sites s ON r.site_id = s.id
+    WHERE r.relation_name = ${relationName}
       AND s.name = ${siteName}
   `;
   const parsedData = result.map((r: Record<string, unknown>) =>
@@ -96,4 +96,13 @@ export async function assertRecordsInDb(
     expect.objectContaining(record),
   );
   expect(parsedData).toEqual(expect.arrayContaining(expectedMatchers));
+}
+
+export async function createTestSiteApp() {
+  const fastify = Fastify({ logger: false });
+
+  await fastify.register(sensible);
+  await fastify.register(siteRoutes, { prefix: "/sites/:site" });
+
+  return fastify;
 }

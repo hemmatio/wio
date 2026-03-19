@@ -2,12 +2,15 @@ import type { FastifyInstance } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { Type } from "@sinclair/typebox";
 import { transpileSDK } from "../sdk/transpiler";
-import { SiteAssetRepositoryImpl } from "../repositories/site_asset.repository";
+import {
+  SiteAssetRepositoryImpl,
+  AssetNotFoundError,
+} from "../repositories/site_asset.repository";
 import { llmRoutes } from "../llm/routes";
 import { markdownRoutes } from "../markdown/routes";
 import { playSoundRoutes } from "../play_sound/routes";
 import { dbRoutes } from "./db/routes";
-import { getSiteByName } from "../repositories/site.repository";
+import { findSiteByName } from "../repositories/site.repository";
 import { cookieRoutes } from "../cookies/routes";
 
 const SiteParams = Type.Object({
@@ -16,7 +19,7 @@ const SiteParams = Type.Object({
 
 const SiteAssetParams = Type.Object({
   site: Type.String(),
-  asset: Type.String(),
+  "*": Type.String(),
 });
 
 export async function siteRoutes(fastify: FastifyInstance) {
@@ -32,9 +35,7 @@ export async function siteRoutes(fastify: FastifyInstance) {
   await app.addHook("onRequest", async (request, reply) => {
     // TODO: The site lookup should be cashed to avoid a database read on every request.
     // @ts-expect-error: The presence of the site param is enforced by the type provider.
-    const site = await getSiteByName(request.params.site);
-
-    // This rejects any request to any site route for which a site is invalid.
+    const site = await findSiteByName(request.params.site);
     if (!site) throw fastify.httpErrors.notFound();
 
     request.site = site;
@@ -81,28 +82,40 @@ export async function siteRoutes(fastify: FastifyInstance) {
   });
 
   app.get("/", { schema: { params: SiteParams } }, async (request, reply) => {
-    const { bytes, mimetype } =
-      await new SiteAssetRepositoryImpl().retrieveAssetBySiteIdAndName(
-        request.site!.id,
-        "index.html",
-      );
-
-    return reply.header("Content-Type", mimetype).send(bytes);
-  });
-
-  app.get(
-    "/:asset",
-    { schema: { params: SiteAssetParams } },
-    async (request, reply) => {
-      const { asset } = request.params;
-
+    try {
       const { bytes, mimetype } =
         await new SiteAssetRepositoryImpl().retrieveAssetBySiteIdAndName(
           request.site!.id,
-          asset,
+          "index.html",
         );
-
       return reply.header("Content-Type", mimetype).send(bytes);
+    } catch (err) {
+      if (err instanceof AssetNotFoundError) {
+        throw fastify.httpErrors.notFound("Asset not found");
+      }
+      throw err;
+    }
+  });
+
+  app.get(
+    "/*",
+    { schema: { params: SiteAssetParams } },
+    async (request, reply) => {
+      const asset = request.params["*"];
+
+      try {
+        const { bytes, mimetype } =
+          await new SiteAssetRepositoryImpl().retrieveAssetBySiteIdAndName(
+            request.site!.id,
+            asset,
+          );
+        return reply.header("Content-Type", mimetype).send(bytes);
+      } catch (err) {
+        if (err instanceof AssetNotFoundError) {
+          throw fastify.httpErrors.notFound("Asset not found");
+        }
+        throw err;
+      }
     },
   );
 }

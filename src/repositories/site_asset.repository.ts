@@ -1,7 +1,7 @@
 import { getSiteFileByName } from "./file.repository";
 import { readS3File } from "./s3.repository";
 
-class AssetNotFoundError extends Error {
+export class AssetNotFoundError extends Error {
   constructor(message: string) {
     super(message);
   }
