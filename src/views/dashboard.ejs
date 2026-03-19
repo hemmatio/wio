@@ -99,9 +99,9 @@
         const allPathColumns = [{ key: 'path', label: 'Path', align: '' }, { key: 'hits', label: 'Hits', align: ' r' }, { key: 'avg', label: 'Avg ms', align: ' r' }, { key: 'max', label: 'Max ms', align: ' r' }];
         const logColumns = [{ key: 'time', label: 'Time', order: 'desc' }, { key: 'type', label: 'Type' }, { key: 'path', label: 'Path / event' }, { key: 'status', label: 'Status' }, { key: 'dur', label: 'Response time' }];
         const statsConfig = [
-          { label: 'Traffic', valueId: 'stat-traffic', trendId: 'stat-traffic-trend', desc: 'HTTP requests in last 24h' },
-          { label: 'Errors', valueId: 'stat-errors', trendId: 'stat-errors-trend', desc: 'Errors in the last 24h' },
-          { label: 'Performance', valueId: 'stat-response', trendId: 'stat-response-trend', desc: 'HTTP response time in last 24h', hasIndicator: true, val: '0ms' }
+          { label: 'Traffic', valueId: 'stat-traffic', desc: 'HTTP requests in last 24h' },
+          { label: 'Errors', valueId: 'stat-errors', desc: 'Errors in the last 24h' },
+          { label: 'Performance', valueId: 'stat-response', desc: 'HTTP response time in last 24h', hasIndicator: true, val: '0ms' }
         ];
         const overviewCharts = [
           { title: 'Activity', desc: 'Requests past 24h', page: 'traffic', canvasId: 'overviewActivityChart' },
@@ -126,7 +126,7 @@
             <div class="stats deploy-card-stats">
               <% statsConfig.forEach(s => { %><div class="stat<%= s.hasIndicator ? ' stat--has-indicator' : '' %>"><% if (s.hasIndicator) { %><span class="stat-indicator" id="stat-response-indicator" aria-hidden="true"></span><% } %>
                 <div class="stat-label"><%= s.label %></div>
-                <div class="stat-value-wrap"><span class="stat-value" id="<%= s.valueId %>"><%= s.val || '0' %></span><span class="stat-trend" id="<%= s.trendId %>"></span></div>
+                <div class="stat-value-wrap"><span class="stat-value" id="<%= s.valueId %>"><%= s.val || '0' %></span></div>
                 <div class="stat-desc"><%= s.desc %></div>
               </div><% }); %>
             </div>

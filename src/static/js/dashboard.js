@@ -646,11 +646,8 @@ function updateOverview(data) {
   updateDeployCard();
   updateDeploySystemStatus(data);
   const trafficEl = byId("stat-traffic");
-  const trafficTrendEl = byId("stat-traffic-trend");
   const errorsEl = byId("stat-errors");
-  const errorsTrendEl = byId("stat-errors-trend");
   const respEl = byId("stat-response");
-  const respTrendEl = byId("stat-response-trend");
   if (trafficEl) trafficEl.textContent = formatNumber(data.totalRequests);
   if (errorsEl) errorsEl.textContent = formatNumber(data.errorCount);
   if (respEl) respEl.textContent = (data.avgResponseTime || 0) + "ms";
@@ -669,33 +666,6 @@ function updateOverview(data) {
       respIndicator.setAttribute("aria-hidden", "false");
     }
   }
-  const setTrend = (el, t, invert) => {
-    if (!el) return;
-    const hasTrend = t && t !== "0%" && t !== "0.0%";
-    if (!hasTrend) {
-      el.textContent = "";
-      el.className = "stat-trend";
-      el.style.display = "none";
-      return;
-    }
-    el.textContent = t;
-    const dir = invert
-      ? t?.startsWith("-")
-        ? "up"
-        : t?.startsWith("+")
-          ? "dn"
-          : "neu"
-      : t?.startsWith("+")
-        ? "up"
-        : t?.startsWith("-")
-          ? "dn"
-          : "neu";
-    el.className = "stat-trend " + dir;
-    el.style.display = "";
-  };
-  setTrend(trafficTrendEl, data.totalRequestsTrend, false);
-  setTrend(errorsTrendEl, data.errorCountTrend, true);
-  setTrend(respTrendEl, data.avgResponseTimeTrend, true);
   const { slots, labels, toKey } = buildTimeSlots("24h");
   if (overviewActivityChart) {
     const pvMap = new Map(

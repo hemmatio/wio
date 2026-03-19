@@ -150,7 +150,7 @@ body {
 
 .combo-site-name {
   font: 13px var(--sans);
-  color: var(--muted2);
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -441,8 +441,8 @@ body {
   flex-direction: column;
   padding: 0;
   width: 100%;
-  height: 100%;
-  overflow: hidden;
+  min-height: 100%;
+  overflow: visible;
 }
 #p-logs.on {
   display: flex;
@@ -535,23 +535,6 @@ body {
   font: 500 22px var(--mono);
   color: var(--text);
   line-height: 1.2;
-}
-.stat-trend {
-  font: 500 11px var(--mono);
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-.stat-trend.up {
-  background: var(--ok-bg-light);
-  color: var(--ok);
-}
-.stat-trend.dn {
-  background: var(--bad-bg-alt2);
-  color: var(--bad);
-}
-.stat-trend.neu {
-  background: var(--surf3);
-  color: var(--muted2);
 }
 .stat-desc {
   font-size: 13px;
@@ -973,6 +956,10 @@ body {
   color: var(--text);
   opacity: 1;
 }
+.tbl-sortable th.sortable.sort-asc,
+.tbl-sortable th.sortable.sort-desc {
+  color: var(--text);
+}
 
 .tbl td {
   padding: 10px 16px;
@@ -1147,30 +1134,21 @@ body {
 }
 
 .logs-body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
+  display: block;
+  flex: none;
+  min-height: auto;
+  overflow: visible;
   position: relative;
   padding: 0 16px 16px;
   box-sizing: border-box;
 }
 .logs-table-wrap {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  transition: flex 0.2s ease;
+  flex: none;
+  overflow: visible;
 }
 .logs-table-wrap.table-card.tbl-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-}
-.logs-table-wrap::-webkit-scrollbar {
-  width: 4px;
-}
-.logs-table-wrap::-webkit-scrollbar-thumb {
-  background: var(--surf3);
-  border-radius: 4px;
 }
 .load-more-wrap {
   display: none;
@@ -1185,22 +1163,22 @@ body {
   table-layout: fixed;
 }
 .log-col-time {
-  width: 95px;
+  width: 80px;
 }
 .log-col-type {
-  width: 58px;
+  width: 50px;
 }
 .log-col-path {
-  width: 180px;
+  width: 132px;
 }
 .log-col-status {
-  width: 64px;
+  width: 42px;
 }
 .log-col-dur {
   width: 72px;
 }
 .log-tbl thead th {
-  font: 400 12px var(--sans);
+  font: 400 11px var(--sans);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.8px;
@@ -1208,16 +1186,14 @@ body {
   text-align: left;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  position: static;
   white-space: nowrap;
 }
 .log-tbl th.sortable:hover {
   background: var(--surf2);
 }
 .log-tbl tbody tr {
-  cursor: pointer;
+  cursor: default;
   transition: background 0.08s;
 }
 .log-tbl tbody tr:hover td {
@@ -1244,14 +1220,20 @@ body {
   color: var(--muted2);
 }
 .log-time-date {
-  color: var(--muted);
+  color: var(--text);
   font-size: 12px;
   margin-right: 4px;
+}
+.log-time strong {
+  color: var(--text);
 }
 .log-type-badge {
   font: 12px var(--sans);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
+}
+.log-type-badge.badge-neutral {
+  color: var(--text);
 }
 .log-tbl .path-cell {
   overflow: hidden;
@@ -1260,6 +1242,7 @@ body {
   font: 13px var(--mono);
   color: var(--text);
   display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1278,7 +1261,7 @@ body {
 }
 .log-dur {
   font: 12px var(--mono);
-  color: var(--muted2);
+  color: var(--text);
 }
 .log-empty {
   text-align: center;
