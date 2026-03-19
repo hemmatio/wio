@@ -544,7 +544,7 @@ async function fetchEventsData(append = false) {
     console.error("Failed to fetch events", e);
     const tbody = byId("logsBody");
     if (tbody) {
-      tbody.innerHTML = `<tr><td colspan="5" class="log-empty">Error loading events. ${escapeHTML(e.message)}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="log-empty" style="color: var(--bad);">Error loading events. ${escapeHTML(e.message)}, try disabling your ad blocker.</td></tr>`;
     }
   }
 }
@@ -625,7 +625,7 @@ function updateDeploySystemStatus(data) {
   let status = "unknown";
   let label = "Unknown";
   if (totalRequests === 0) {
-    status = "healthy";
+    status = "stable";
     label = "Stable";
   } else if (errorRate > 0.1 || avgResponse > 1000) {
     status = "down";
@@ -634,7 +634,7 @@ function updateDeploySystemStatus(data) {
     status = "degraded";
     label = "Degraded";
   } else {
-    status = "healthy";
+    status = "stable";
     label = "Stable";
   }
   el.className = "pill pill--" + (PILL_MAP[status] || "neu");

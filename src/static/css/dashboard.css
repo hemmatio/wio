@@ -1615,3 +1615,11 @@ body {
     padding: 40px 24px;
   }
 }
+
+#p-overview,
+#p-traffic {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: clamp(20px, 3vw, 36px) clamp(16px, 3vw, 36px) clamp(32px, 5vw, 56px);
+}
