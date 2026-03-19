@@ -89,23 +89,23 @@
       <%
         const sortIcons = '<span class="sort-icons"><span class="material-symbols-outlined sort-up">arrow_drop_up</span><span class="material-symbols-outlined sort-down">arrow_drop_down</span></span>';
         const filterConfigs = [
-          { id: 'Type', title: 'Filter by type', options: [{ v: 'api', l: 'HTTP' }, { v: 'ws', l: 'WebSocket' }, { v: 'ai', l: 'AI' }] },
-          { id: 'Status', title: 'Status range', options: [{ v: '2xx', l: '200-299' }, { v: '4xx', l: '400-499' }, { v: '5xx', l: '500-599' }] },
-          { id: 'Duration', title: 'Duration range', options: [{ v: '0-100', l: '<100ms' }, { v: '100-500', l: '100–500ms' }, { v: '500-1000', l: '500ms–1s' }, { v: '1000+', l: '>1s' }] }
+          { id: 'Type', label: 'Type', title: 'Filter by type', options: [{ v: 'api', l: 'HTTP' }, { v: 'ws', l: 'WebSocket' }, { v: 'ai', l: 'AI' }] },
+          { id: 'Status', label: 'Status', title: 'Status range', options: [{ v: '2xx', l: '200-299' }, { v: '4xx', l: '400-499' }, { v: '5xx', l: '500-599' }] },
+          { id: 'Duration', label: 'Response time', title: 'Duration range', options: [{ v: '0-100', l: '<100ms' }, { v: '100-500', l: '100–500ms' }, { v: '500-1000', l: '500ms–1s' }, { v: '1000+', l: '>1s' }] }
         ];
         const navItems = [{ page: 'overview', icon: 'dashboard', label: 'Overview' }, { page: 'traffic', icon: 'show_chart', label: 'Traffic' }, { page: 'logs', icon: 'list', label: 'Logs' }];
         const trafficRanges = [{ value: '24h', label: 'Last 24h', selected: true }, { value: '7d', label: 'Last 7 days' }, { value: '30d', label: 'Last 30 days' }, { value: 'all', label: 'All time' }];
         const logTimeRanges = [{ value: 'any', label: 'Anytime', selected: true }, { value: '1h', label: 'Last 1 hour' }, { value: '6h', label: 'Last 6 hours' }, { value: '24h', label: 'Last 24 hours' }, { value: '7d', label: 'Last 7 days' }, { value: '30d', label: 'Last 30 days' }];
         const allPathColumns = [{ key: 'path', label: 'Path', align: '' }, { key: 'hits', label: 'Hits', align: ' r' }, { key: 'avg', label: 'Avg ms', align: ' r' }, { key: 'max', label: 'Max ms', align: ' r' }];
-        const logColumns = [{ key: 'time', label: 'Time', order: 'desc' }, { key: 'type', label: 'Type' }, { key: 'path', label: 'Path / event' }, { key: 'status', label: 'Status code' }, { key: 'dur', label: 'Response time' }];
+        const logColumns = [{ key: 'time', label: 'Time', order: 'desc' }, { key: 'type', label: 'Type' }, { key: 'path', label: 'Path / event' }, { key: 'status', label: 'Status' }, { key: 'dur', label: 'Response time' }];
         const statsConfig = [
           { label: 'Traffic', valueId: 'stat-traffic', trendId: 'stat-traffic-trend', desc: 'HTTP requests in last 24h' },
           { label: 'Errors', valueId: 'stat-errors', trendId: 'stat-errors-trend', desc: 'Errors in the last 24h' },
-          { label: 'Avg Response', valueId: 'stat-response', trendId: 'stat-response-trend', desc: 'HTTP response time in last 24h', hasIndicator: true, val: '0ms' }
+          { label: 'Performance', valueId: 'stat-response', trendId: 'stat-response-trend', desc: 'HTTP response time in last 24h', hasIndicator: true, val: '0ms' }
         ];
         const overviewCharts = [
           { title: 'Activity', desc: 'Requests past 24h', page: 'traffic', canvasId: 'overviewActivityChart' },
-          { title: 'Errors', desc: 'Client (4xx) & server (5xx) errors in the last 24h', page: 'logs', filterStatus: '4xx,5xx', filterType: 'err', canvasId: 'overviewProblemsChart' }
+          { title: 'Errors', desc: 'Client and server errors in the last 24h', page: 'logs', filterStatus: '4xx,5xx', filterType: 'err', canvasId: 'overviewProblemsChart' }
         ];
       %>
       <aside class="sidebar">
@@ -123,21 +123,23 @@
             <div class="deploy-card-body">
               <div class="deploy-meta"><a class="deploy-url" id="deployUrl" href="#" target="_blank" rel="noopener noreferrer">—</a><div class="deploy-status" id="deployStatus">—</div></div>
             </div>
-          </div>
-          <div class="stats">
-            <% statsConfig.forEach(s => { %><div class="stat<%= s.hasIndicator ? ' stat--has-indicator' : '' %>"><% if (s.hasIndicator) { %><span class="stat-indicator" id="stat-response-indicator" aria-hidden="true"></span><% } %>
-              <div class="stat-label"><%= s.label %></div>
-              <div class="stat-value-wrap"><span class="stat-value" id="<%= s.valueId %>"><%= s.val || '0' %></span><span class="stat-trend" id="<%= s.trendId %>"></span></div>
-              <div class="stat-desc"><%= s.desc %></div>
-            </div><% }); %>
+            <div class="stats deploy-card-stats">
+              <% statsConfig.forEach(s => { %><div class="stat<%= s.hasIndicator ? ' stat--has-indicator' : '' %>"><% if (s.hasIndicator) { %><span class="stat-indicator" id="stat-response-indicator" aria-hidden="true"></span><% } %>
+                <div class="stat-label"><%= s.label %></div>
+                <div class="stat-value-wrap"><span class="stat-value" id="<%= s.valueId %>"><%= s.val || '0' %></span><span class="stat-trend" id="<%= s.trendId %>"></span></div>
+                <div class="stat-desc"><%= s.desc %></div>
+              </div><% }); %>
+            </div>
           </div>
           <div class="overview-charts-section">
             <div class="section-title">Recent</div>
             <div class="overview-charts-grid">
               <% overviewCharts.forEach(c => { %><div class="overview-chart-card">
                 <div class="overview-chart-head">
-                  <div><span class="overview-chart-title"><%= c.title %></span><span class="overview-chart-desc"><%= c.desc %></span></div>
-                  <a class="overview-chart-link" href="#" data-page="<%= c.page %>"<% if (c.filterStatus) { %> data-filter-status="<%= c.filterStatus %>"<% } %><% if (c.filterType) { %> data-filter-type="<%= c.filterType %>"<% } %> title="<%= c.page === 'logs' ? 'View Logs (errors)' : 'View Traffic' %>"><span class="material-symbols-outlined">arrow_forward</span></a>
+                  <div>
+                    <div class="overview-chart-title-row"><span class="overview-chart-title"><%= c.title %></span><a class="overview-chart-link" href="#" data-page="<%= c.page %>"<% if (c.filterStatus) { %> data-filter-status="<%= c.filterStatus %>"<% } %><% if (c.filterType) { %> data-filter-type="<%= c.filterType %>"<% } %> title="<%= c.page === 'logs' ? 'View Logs (errors)' : 'View Traffic' %>"><span class="material-symbols-outlined">arrow_forward</span></a></div>
+                    <span class="overview-chart-desc"><%= c.desc %></span>
+                  </div>
                 </div>
                 <div class="chart-card"><div class="chart-wrap"><canvas id="<%= c.canvasId %>"></canvas></div></div>
               </div><% }); %>
@@ -145,8 +147,10 @@
           </div>
           <div class="overview-charts-section">
             <div class="overview-chart-head">
-              <div><span class="overview-chart-title">Most requested routes</span><span class="overview-chart-desc">Top paths by request count of all time</span></div>
-              <a class="overview-chart-link" href="#" data-page="traffic" title="View Traffic"><span class="material-symbols-outlined">arrow_forward</span></a>
+              <div>
+                <div class="overview-chart-title-row"><span class="overview-chart-title">Most requested routes</span><a class="overview-chart-link" href="#" data-page="traffic" title="View Traffic"><span class="material-symbols-outlined">arrow_forward</span></a></div>
+                <span class="overview-chart-desc">Top paths by request count of all time</span>
+              </div>
             </div>
             <div class="overview-chart-card" style="width:100%">
               <div class="chart-card">
@@ -210,6 +214,10 @@
         </div>
 
         <div id="p-logs">
+          <div class="pg-head logs-page-head">
+            <div class="pg-title">Logs</div>
+            <div class="pg-sub">HTTP, WebSocket, and AI event stream for your site</div>
+          </div>
           <div class="logs-toolbar">
             <div class="input-wrap logs-search-wrap"><span class="material-symbols-outlined">search</span><input class="logs-search" id="logsSearch" type="text" placeholder="Search logs…" autocomplete="off" spellcheck="false" /></div>
             <div class="logs-filters">
@@ -230,7 +238,7 @@
               <% filterConfigs.forEach(c => { %>
               <div class="filter-dropdown" id="logsFilter<%= c.id %>Dropdown">
                 <button type="button" class="input-wrap filter-dropdown-trigger" id="logsFilter<%= c.id %>Trigger" title="<%= c.title %>">
-                  <span class="filter-dropdown-label"><%= c.id %></span>
+                  <span class="filter-dropdown-label"><%= c.label || c.id %></span>
                   <span class="material-symbols-outlined">expand_more</span>
                 </button>
                 <div class="filter-dropdown-panel" id="logsFilter<%= c.id %>Panel">
@@ -241,7 +249,7 @@
             </div>
           </div>
           <div class="logs-body">
-            <div class="logs-table-wrap" id="logsTableWrap">
+            <div class="logs-table-wrap table-card tbl-wrap" id="logsTableWrap">
               <table class="log-tbl tbl-sortable">
                 <colgroup>
                   <col class="log-col-time" />
@@ -259,27 +267,6 @@
               </table>
               <div id="loadMoreLogsWrap" class="load-more-wrap">
                 <button class="btn" id="loadMoreLogsBtn">Load more</button>
-              </div>
-            </div>
-            <div class="detail-panel" id="detailPanel">
-              <div class="detail-inner">
-                <div class="detail-header">
-                  <span class="detail-method" id="d-method">GET</span>
-                  <span class="detail-path-hdr" id="d-path">/</span>
-                  <span class="detail-status-hdr" id="d-status">200</span>
-                  <div class="detail-nav">
-                    <button id="detailPrev" title="Previous">
-                      <span class="material-symbols-outlined">expand_less</span>
-                    </button>
-                    <button id="detailNext" title="Next">
-                      <span class="material-symbols-outlined">expand_more</span>
-                    </button>
-                  </div>
-                  <button id="detailClose">
-                    <span class="material-symbols-outlined">close</span>
-                  </button>
-                </div>
-                <div class="detail-body" id="detailBody"></div>
               </div>
             </div>
           </div>

@@ -74,12 +74,10 @@ let trafficStatusCodesChart;
 let allPathsData = [];
 let allPathsSort = { col: "hits", order: "desc" };
 let logsSort = { col: "time", order: "desc" };
-let projectStatuses = {};
 let currentSiteId = "overview";
 let currentPage = "projects";
 let eventsCurrentPage = 1;
 let logEvents = [];
-let selectedLogIndex = -1;
 let filterState = { api: true, ws: true, ai: true, err: true };
 let sitesData = [];
 let selectedSite = null;
@@ -201,6 +199,7 @@ function initSites() {
     id: s.id,
     url: `https://${s.name}.wio.onl`,
     created_at: s.created_at,
+    updated_at: s.updated_at || s.updatedAt || null,
   }));
   selectedSite = sitesData[0] || null;
   currentSiteId = selectedSite?.val ?? "";
@@ -276,6 +275,13 @@ function formatRelativeTime(dateStr) {
   return `${Math.floor(sec / 31536000)}y ago`;
 }
 
+function formatProjectTime(project) {
+  if (project?.updated_at) {
+    return `Updated ${formatRelativeTime(project.updated_at)}`;
+  }
+  return `Created ${formatRelativeTime(project?.created_at)}`;
+}
+
 function escapeHTML(str) {
   if (!str) return "";
   return String(str)
@@ -312,7 +318,6 @@ function go(el) {
     if (page === "overview") fetchOverviewData();
     if (page === "traffic") fetchTrafficData();
     if (page === "projects") {
-      fetchProjectStatuses();
       renderProjects();
     }
   }
@@ -459,7 +464,7 @@ document.addEventListener("DOMContentLoaded", () => {
     {
       name: "logsFilterDuration",
       onChange: onDurationChange,
-      defaultLabel: "Duration",
+      defaultLabel: "Response time",
     },
   ]);
   on(
@@ -468,9 +473,6 @@ document.addEventListener("DOMContentLoaded", () => {
     () => currentPage === "traffic" && fetchTrafficData(),
   );
   on("logsFilterTime", "change", onStatusChange);
-  on("detailClose", "click", closeDetail);
-  on("detailPrev", "click", () => navDetail(-1));
-  on("detailNext", "click", () => navDetail(1));
   on("projSearch", "input", () => renderProjects());
   on("projSort", "change", () => renderProjects());
   on("loadMoreLogsBtn", "click", () => {
@@ -495,17 +497,6 @@ async function fetchOverviewData() {
     updateOverview(data);
   } catch (e) {
     console.error("Failed to fetch overview data", e);
-  }
-}
-
-async function fetchProjectStatuses() {
-  try {
-    const res = await fetch("/api/metrics/summary");
-    const data = await res.json();
-    projectStatuses = data.perSite || {};
-    renderProjects();
-  } catch (e) {
-    console.error("Failed to fetch project statuses", e);
   }
 }
 
@@ -635,7 +626,7 @@ function updateDeploySystemStatus(data) {
   let label = "Unknown";
   if (totalRequests === 0) {
     status = "healthy";
-    label = "Healthy";
+    label = "Stable";
   } else if (errorRate > 0.1 || avgResponse > 1000) {
     status = "down";
     label = "Down";
@@ -644,7 +635,7 @@ function updateDeploySystemStatus(data) {
     label = "Degraded";
   } else {
     status = "healthy";
-    label = "Healthy";
+    label = "Stable";
   }
   el.className = "pill pill--" + (PILL_MAP[status] || "neu");
   el.textContent = label;
@@ -906,11 +897,10 @@ function buildLogRow(row, index) {
   const pathStr = String(path);
   const pathDisplay =
     pathStr.length > 50 ? pathStr.slice(0, 47) + "…" : pathStr;
-  const selClass = selectedLogIndex === index ? "selected" : "";
   const badgeClass = typeBadgeClass(type);
   const badgeLabel = typeLabel(type);
   return (
-    `<tr data-index="${index}" class="${selClass}">` +
+    `<tr data-index="${index}">` +
     `<td class="log-time"><span class="log-time-date">${escapeHTML(dateStr)}</span>` +
     `<strong>${escapeHTML(timeStr)}</strong></td>` +
     `<td><span class="log-type-badge ${badgeClass}">${badgeLabel}</span></td>` +
@@ -1036,70 +1026,13 @@ function renderLogs() {
   if (loadWrap)
     loadWrap.style.display = logEvents.length >= 50 ? "block" : "none";
   updateLogsSortUI();
-  tbody.querySelectorAll("tr[data-index]").forEach((tr) => {
-    tr.addEventListener("click", () =>
-      openDetail(parseInt(tr.dataset.index, 10)),
-    );
-  });
 }
 
 function updateEventsTable(events, append) {
   if (!append) {
     logEvents = events;
-    selectedLogIndex = -1;
-    closeDetail();
   }
   renderLogs();
-}
-
-function openDetail(index) {
-  const row = logEvents[index];
-  if (!row) return;
-  selectedLogIndex = index;
-  renderLogs();
-
-  const content = parseContent(row);
-  const type = getEventType(row);
-  const method =
-    type === "http" ? content.req?.method || "GET" : typeLabel(type);
-  const path = content.req?.url || content.wsEvent || content.error || "/";
-  const { status, statusClass } = getStatusFromContent(content, type);
-  byId("d-method").textContent = method;
-  byId("d-path").textContent = path;
-  const statusEl = byId("d-status");
-  statusEl.textContent = status;
-  statusEl.className = "detail-status-hdr " + statusClass;
-  const siteId = content.siteId != null ? Number(content.siteId) : null;
-  const siteName =
-    siteId != null ? sitesData.find((x) => x.id === siteId)?.label || "—" : "—";
-  const d = new Date(row.time);
-  const bodyHtml =
-    `<div class="tl-entry"><div class="tl-label"><div class="tl-circle"></div> Request started ` +
-    `<span class="tl-ts">${d.toISOString()}</span></div>` +
-    `<div class="tl-kv-block"><div class="tl-kv"><span class="tl-k">Path</span>` +
-    `<span class="tl-v">${escapeHTML(path)}</span></div>` +
-    `<div class="tl-kv"><span class="tl-k">Host</span><span class="tl-v">${escapeHTML(siteName)}</span></div>` +
-    `<div class="tl-kv"><span class="tl-k">Method</span><span class="tl-v">${escapeHTML(method)}</span></div></div></div>`;
-  byId("detailBody").innerHTML = bodyHtml;
-  byId("detailPanel").classList.add("open");
-  document
-    .querySelector(`.log-tbl tbody tr[data-index="${index}"]`)
-    ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-
-function closeDetail() {
-  selectedLogIndex = -1;
-  byId("detailPanel")?.classList.remove("open");
-  renderLogs();
-}
-
-function navDetail(dir) {
-  const filtered = logEvents.filter((r) => matchesLogFilter(r));
-  const idx = filtered.findIndex(
-    (r) => logEvents.indexOf(r) === selectedLogIndex,
-  );
-  const next = filtered[idx + dir];
-  if (next) openDetail(logEvents.indexOf(next));
 }
 
 function renderProjects() {
@@ -1124,8 +1057,6 @@ function renderProjects() {
     );
   const grid = byId("projGrid");
   if (!grid) return;
-  const statusLabel = (s) =>
-    s === "down" ? "Down" : s === "degraded" ? "Degraded" : "Healthy";
   if (list.length === 0) {
     const hasSites = sitesData.filter((s) => s.id).length > 0;
     if (hasSites) {
@@ -1139,18 +1070,12 @@ function renderProjects() {
   }
   grid.innerHTML = list
     .map((p) => {
-      const status = projectStatuses[p.id] || "healthy";
-      const label = statusLabel(status);
       return (
         `<div class="proj-card" data-site-id="${p.id}" data-site-val="${escapeHTML(p.val || "")}">` +
-        `<span class="proj-status pill pill--${PILL_MAP[status] || "neu"}" aria-label="System status: ${label}">${label}</span>` +
-        `<div class="proj-favicon-wrap">` +
-        `<img class="proj-favicon" src="${escapeHTML(p.url || "")}/favicon.ico" alt="" ` +
-        `onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />` +
-        `<div class="proj-favicon-fallback" style="display:none">${escapeHTML((p.name || "?")[0].toUpperCase())}</div></div>` +
+        `<span class="proj-caret material-symbols-outlined" aria-hidden="true">chevron_right</span>` +
         `<div class="proj-name">${escapeHTML(p.name || p.label)}</div>` +
         `<a class="proj-url" href="${escapeHTML(p.url || "#")}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${escapeHTML(p.url || "")}</a>` +
-        `<span class="proj-time">${formatRelativeTime(p.created_at)}</span></div>`
+        `<span class="proj-time">${formatProjectTime(p)}</span></div>`
       );
     })
     .join("");
