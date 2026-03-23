@@ -22,8 +22,8 @@
       </p>
 
       <div class="login-actions error-actions">
-        <a class="login-btn" href="https://wio.onl">Go to Home</a>
-        <a class="login-btn ghost" href="/login">Go to Login</a>
+        <a class="login-btn" href="<%= baseUrl || 'https://wio.onl' %>">Go to Home</a>
+        <a class="login-btn ghost" href="<%= baseUrl || '' %>/login">Go to Login</a>
       </div>
     </section>
   </main>
@@ -33,4 +33,3 @@
   <script src="/static/js/landing.js"></script>
 </body>
 </html>
-

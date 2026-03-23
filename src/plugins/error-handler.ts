@@ -4,6 +4,7 @@ import type {
   FastifyReply,
   FastifyRequest,
 } from "fastify";
+import { getBaseUrl } from "../helpers/getBaseUrl";
 
 export function registerErrorHandler(fastify: FastifyInstance) {
   fastify.setNotFoundHandler(() => {
@@ -15,10 +16,12 @@ export function registerErrorHandler(fastify: FastifyInstance) {
       if (!request.headers.accept?.includes("text/html"))
         return reply.send(error);
 
+      const baseUrl = getBaseUrl(request);
+
       if (error.statusCode === 401) {
-        return reply.redirect("/login");
+        return reply.redirect(baseUrl + "/login");
       } else if (error.statusCode === 404) {
-        return reply.code(404).viewAsync("errors/404.ejs");
+        return reply.code(404).viewAsync("errors/404.ejs", { baseUrl });
       }
       return reply.send(error);
     },
