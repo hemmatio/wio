@@ -1,5 +1,6 @@
 export const PILL_MAP = {
   healthy: "ok",
+  stable: "ok",
   degraded: "warn",
   down: "bad",
   unknown: "neu",

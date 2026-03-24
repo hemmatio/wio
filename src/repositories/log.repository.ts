@@ -48,21 +48,6 @@ export async function getTotalRequests(siteIds: number[]) {
   return result;
 }
 
-export async function getPerSiteMetrics(siteIds: number[]) {
-  if (siteIds.length === 0) return [];
-  const result = await sql`
-    SELECT 
-      (content->>'siteId')::int as site_id,
-      COUNT(*) FILTER (WHERE msg = 'incoming request' AND time >= NOW() - INTERVAL '24 hours') as total_requests,
-      COUNT(*) FILTER (WHERE msg = 'request completed' AND (content->'res'->>'statusCode')::int >= 400 AND time >= NOW() - INTERVAL '24 hours') as error_count,
-      AVG((content->>'responseTime')::numeric) FILTER (WHERE msg = 'request completed' AND time >= NOW() - INTERVAL '24 hours') as avg_response_time
-    FROM logs
-    WHERE (content->>'siteId')::int IN ${sql(siteIds)}
-    GROUP BY (content->>'siteId')::int
-  `;
-  return result;
-}
-
 export async function getErrorCount(siteIds: number[]) {
   const result = await sql`
     SELECT 
@@ -146,6 +131,7 @@ export async function getRecentEvents(siteIds: number[]) {
 }
 
 function getStatusCodesInterval(since: string): string {
+  if (since === "all") return "";
   if (since === "24h") return "24 hours";
   if (since === "7d") return "7 days";
   if (since === "30d") return "30 days";
@@ -156,6 +142,9 @@ export async function getStatusCodes(siteIds: number[], since = "24h") {
   if (siteIds.length === 0) return [];
   const interval = getStatusCodesInterval(since);
   const inClause = siteIds.map((id) => Number(id)).join(",");
+  const timeClause = interval
+    ? `AND time >= NOW() - INTERVAL '${interval}'`
+    : "";
   const result = await sql.unsafe(
     `SELECT 
       content->'res'->>'statusCode' as status_code,
@@ -164,7 +153,7 @@ export async function getStatusCodes(siteIds: number[], since = "24h") {
     WHERE (content->>'siteId')::int IN (${inClause})
       AND msg = 'request completed'
       AND content->'res'->>'statusCode' IS NOT NULL
-      AND time >= NOW() - INTERVAL '${interval}'
+      ${timeClause}
     GROUP BY status_code
     ORDER BY count DESC`,
   );
@@ -206,26 +195,35 @@ export async function getAllPaths(siteIds: number[], since = "24h") {
 function getTrafficVolumeConfig(since: string): {
   trunc: string;
   interval: string;
+  allTime: boolean;
 } {
-  if (since === "24h") return { trunc: "hour", interval: "24 hours" };
-  if (since === "7d") return { trunc: "day", interval: "7 days" };
-  if (since === "30d") return { trunc: "day", interval: "30 days" };
-  return { trunc: "day", interval: "90 days" };
+  if (since === "all") return { trunc: "day", interval: "", allTime: true };
+  if (since === "24h")
+    return { trunc: "hour", interval: "24 hours", allTime: false };
+  if (since === "7d")
+    return { trunc: "day", interval: "7 days", allTime: false };
+  if (since === "30d")
+    return { trunc: "day", interval: "30 days", allTime: false };
+  return { trunc: "day", interval: "90 days", allTime: false };
 }
 
 export async function getTrafficVolume(siteIds: number[], since = "24h") {
   if (siteIds.length === 0) return [];
-  const { trunc, interval } = getTrafficVolumeConfig(since);
+  const { trunc, interval, allTime } = getTrafficVolumeConfig(since);
   const inClause = siteIds.map((id) => Number(id)).join(",");
+  const timeClause = interval
+    ? `AND time >= NOW() - INTERVAL '${interval}'`
+    : "";
+  const limitClause = allTime ? "" : "LIMIT 48";
   const result = await sql.unsafe(
     `SELECT date_trunc('${trunc}', time) as hour, COUNT(*) as count
     FROM logs
     WHERE (content->>'siteId')::int IN (${inClause})
       AND msg = 'incoming request'
-      AND time >= NOW() - INTERVAL '${interval}'
+      ${timeClause}
     GROUP BY hour
     ORDER BY hour ASC
-    LIMIT 48`,
+    ${limitClause}`,
   );
   return result;
 }
@@ -264,6 +262,11 @@ export async function getFilteredEvents(
     }
     if (types.includes("ai")) {
       parts.push("(content->>'event' = 'ai_prompt')");
+    }
+    if (types.includes("err")) {
+      parts.push(
+        "(((content->'res'->>'statusCode') ~ '^[0-9]+$' AND (content->'res'->>'statusCode')::int >= 400) OR content->>'error' IS NOT NULL)",
+      );
     }
     if (parts.length > 0) {
       typeFilter = ` AND (${parts.join(" OR ")})`;

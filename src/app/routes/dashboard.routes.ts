@@ -15,7 +15,6 @@ import {
   getAllPaths,
   getTrafficVolume,
   getFilteredEvents,
-  getPerSiteMetrics,
 } from "../../repositories/log.repository";
 
 function calculateTrend(current: number, past: number): string | null {
@@ -203,29 +202,6 @@ export async function dashboardRoutes(fastify: FastifyInstance) {
         allPaths: allPathsResult,
         trafficVolume: trafficVolumeResult,
       };
-    });
-
-    api.get("/api/metrics/summary", async (request) => {
-      const sites = await findSitesByOwner(request.currentUser!.id);
-      const siteIds = sites.map((s) => s.id);
-      if (siteIds.length === 0) return { perSite: {} };
-      const rows = await getPerSiteMetrics(siteIds);
-      const perSite: Record<number, string> = {};
-      for (const s of sites) {
-        const row = rows.find(
-          (r: { site_id?: unknown }) => Number(r.site_id) === s.id,
-        );
-        const totalRequests = Number(row?.total_requests || 0);
-        const errorCount = Number(row?.error_count || 0);
-        const avgResponse = Number(row?.avg_response_time || 0);
-        const errorRate = totalRequests > 0 ? errorCount / totalRequests : 0;
-        let status = "healthy";
-        if (totalRequests === 0) status = "healthy";
-        else if (errorRate > 0.1 || avgResponse > 1000) status = "down";
-        else if (errorRate > 0.05 || avgResponse > 500) status = "degraded";
-        perSite[s.id] = status;
-      }
-      return { perSite };
     });
 
     api.get("/api/metrics/events/:siteId", async (request, reply) => {
