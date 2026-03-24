@@ -227,6 +227,23 @@ document.addEventListener("DOMContentLoaded", () => {
   on("trafficTimeRange", "change", () => {
     if (state.currentPage === "traffic") fetchTrafficData();
   });
+
+  const openLogsTimePicker = () => {
+    const select = byId("logsFilterTime");
+    if (!select) return;
+    if (typeof select.showPicker === "function") {
+      select.showPicker();
+      return;
+    }
+    select.focus();
+    select.click();
+  };
+
+  on("logsFilterTimeWrap", "click", (e) => {
+    if (e.target?.id === "logsFilterTime") return;
+    openLogsTimePicker();
+  });
+
   on("logsFilterTime", "change", onStatusChange);
   on("projSearch", "input", renderProjectsWithActivation);
   on("projSort", "change", renderProjectsWithActivation);
