@@ -57,7 +57,9 @@ export function renderComboOpts(query) {
         (el.nextElementSibling || el.parentElement.firstElementChild)?.focus();
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
-        (el.previousElementSibling || el.parentElement.lastElementChild)?.focus();
+        (
+          el.previousElementSibling || el.parentElement.lastElementChild
+        )?.focus();
       } else if (e.key === "Escape") {
         closeCombo();
         byId("comboTrigger")?.focus();

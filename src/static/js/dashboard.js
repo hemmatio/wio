@@ -139,7 +139,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  initSortable(".tbl-all-paths th.sortable", state.allPathsSort, renderAllPaths);
+  initSortable(
+    ".tbl-all-paths th.sortable",
+    state.allPathsSort,
+    renderAllPaths,
+  );
   initSortable(".log-tbl th.sortable", state.logsSort, renderLogs);
 
   try {
@@ -182,7 +186,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   on("logoutBtn", "click", (e) => {
     e.preventDefault();
-    document.cookie = "wio-session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    document.cookie =
+      "wio-session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
     window.location.href = "/login";
   });
 

@@ -3,7 +3,7 @@ import { byId, escapeHTML } from "./utils.js";
 import { getFilterDropdownValues } from "./filters.js";
 import { updateOverview } from "./overview.js";
 import { updateTraffic } from "./traffic.js";
-import { updateEventsTable, renderLogs } from "./logs.js";
+import { updateEventsTable } from "./logs.js";
 
 export function fetchViewData() {
   if (state.currentPage === "overview") fetchOverviewData();

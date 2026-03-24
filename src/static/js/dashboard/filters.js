@@ -49,9 +49,10 @@ export function initFilterDropdown(name, onChange, defaultLabel) {
     document.querySelectorAll(".filter-dropdown.open").forEach((d) => {
       if (d !== dropdown) {
         d.classList.remove("open");
-        d
-          .querySelector(".filter-dropdown-trigger")
-          ?.setAttribute("aria-expanded", "false");
+        d.querySelector(".filter-dropdown-trigger")?.setAttribute(
+          "aria-expanded",
+          "false",
+        );
       }
     });
     const isOpen = dropdown.classList.toggle("open");
@@ -104,8 +105,9 @@ export function updateLogsFilterActiveState() {
 document.addEventListener("click", () => {
   document.querySelectorAll(".filter-dropdown.open").forEach((d) => {
     d.classList.remove("open");
-    d
-      .querySelector(".filter-dropdown-trigger")
-      ?.setAttribute("aria-expanded", "false");
+    d.querySelector(".filter-dropdown-trigger")?.setAttribute(
+      "aria-expanded",
+      "false",
+    );
   });
 });
