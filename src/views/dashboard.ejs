@@ -16,13 +16,65 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/static/css/dashboard.css" />
+    <style>
+      #p-logs {
+        display: none;
+        flex-direction: column;
+        padding: 0;
+        width: 100%;
+        min-height: 100%;
+        overflow: visible;
+      }
+      #p-logs.on {
+        display: flex;
+      }
+      #p-overview,
+      #p-traffic {
+        max-width: none;
+        width: 100%;
+        margin: 0;
+        padding: clamp(20px, 3vw, 36px) clamp(16px, 3vw, 36px)
+          clamp(32px, 5vw, 56px);
+      }
+      .docs-float {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: 500 13px var(--sans);
+        color: var(--text);
+        text-decoration: none;
+        padding: 8px 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        z-index: 100;
+        transition:
+          color 0.12s,
+          background 0.12s,
+          border-color 0.12s,
+          box-shadow 0.12s;
+      }
+      .docs-float:hover {
+        color: var(--accent);
+        background: var(--surf2);
+        border-color: var(--accent);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+      }
+      .docs-float .material-symbols-outlined {
+        font-size: 18px;
+      }
+    </style>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   </head>
   <body>
     <div class="shell projects-only">
       <header class="topbar">
-        <div class="flex items-center min-w-0">
-          <a class="logo" href="/" aria-label="Wio home"><div class="logo-mark">w</div></a>
+        <div class="u-flex u-items-center u-min-w-0">
+          <a class="logo u-shrink-0" href="/" aria-label="Wio home"><div class="logo-mark">w</div></a>
           <span class="slash" aria-hidden="true">/</span>
           <a class="breadcrumb-page" href="#" id="breadcrumbProjects"
             >My Projects</a
@@ -40,9 +92,9 @@
             </div>
             <div class="dropdown-panel combo-dropdown" id="comboDropdown" role="listbox" aria-label="Select a site">
               <div class="combo-search-wrap">
-                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                  <span class="material-symbols-outlined input-leading-icon" aria-hidden="true">search</span>
                 <input
-                  class="combo-search"
+                  class="combo-search field-input"
                   id="comboSearchVis"
                   type="text"
                   placeholder="Search sites…"
@@ -55,7 +107,7 @@
             </div>
           </div>
         </div>
-        <div class="flex items-center gap-12">
+        <div class="u-flex u-items-center u-gap-12">
           <div class="account-wrap" id="accountWrap">
             <div
               class="tb-account"
@@ -156,7 +208,7 @@
                 <span class="overview-chart-desc">Top paths by request count of all time</span>
               </div>
             </div>
-            <div class="overview-chart-card" style="width:100%">
+            <div class="overview-chart-card u-w-full">
               <div class="chart-card">
                 <div class="chart-wrap tall" id="overviewRoutesChartWrap"><canvas id="overviewRoutesChart" role="img" aria-label="Most requested routes bar chart"></canvas></div>
                 <div class="empty" id="overviewRoutesEmpty"><span class="material-symbols-outlined" aria-hidden="true">route</span><span class="empty-msg">No requests yet</span><span class="empty-hint">Traffic will appear here once your site receives requests</span></div>
@@ -168,8 +220,8 @@
         <div class="page" id="p-traffic">
           <div class="pg-head">
             <div class="pg-head-row">
-              <div><div class="pg-title">Traffic</div><div class="pg-sub">HTTP request analytics</div></div>
-              <select class="select-base" id="trafficTimeRange" style="flex-shrink: 0" title="Time range" aria-label="Time range">
+              <div class="u-stack-4"><div class="pg-title">Traffic</div><div class="pg-sub">HTTP request analytics</div></div>
+              <select class="select-base u-shrink-0" id="trafficTimeRange" title="Time range" aria-label="Time range">
                 <% trafficRanges.forEach(r => { %><option value="<%= r.value %>"<%= r.selected ? ' selected' : '' %>><%= r.label %></option><% }); %>
               </select>
             </div>
@@ -219,12 +271,11 @@
 
         <div id="p-logs">
           <div class="pg-head logs-page-head">
-            <div class="pg-title">Logs</div>
-            <div class="pg-sub">HTTP, WebSocket, and AI event stream for your site</div>
+            <div class="u-stack-4"><div class="pg-title">Logs</div><div class="pg-sub">HTTP, WebSocket, and AI event stream for your site</div></div>
           </div>
           <div class="logs-toolbar">
-            <div class="input-wrap logs-search-wrap"><span class="material-symbols-outlined" aria-hidden="true">search</span><input class="logs-search" id="logsSearch" type="text" placeholder="Search logs…" autocomplete="off" spellcheck="false" aria-label="Search logs" /></div>
-            <div class="logs-filters">
+            <div class="input-wrap logs-search-wrap u-flex-1 u-min-w-0"><span class="material-symbols-outlined input-leading-icon" aria-hidden="true">search</span><input class="logs-search field-input" id="logsSearch" type="text" placeholder="Search logs…" autocomplete="off" spellcheck="false" aria-label="Search logs" /></div>
+            <div class="logs-filters u-flex u-items-center u-gap-10 u-nowrap">
               <label
                 class="input-wrap logs-filter-time-wrap"
                 id="logsFilterTimeWrap"
@@ -238,13 +289,13 @@
                 >
                   <% logTimeRanges.forEach(r => { %><option value="<%= r.value %>"<%= r.selected ? ' selected' : '' %>><%= r.label %></option><% }); %>
                 </select>
-                <span class="material-symbols-outlined">expand_more</span>
+                <span class="material-symbols-outlined caret-icon">expand_more</span>
               </label>
               <% filterConfigs.forEach(c => { %>
               <div class="filter-dropdown" id="logsFilter<%= c.id %>Dropdown">
                 <button type="button" class="input-wrap filter-dropdown-trigger" id="logsFilter<%= c.id %>Trigger" title="<%= c.title %>" aria-expanded="false" aria-haspopup="true" aria-controls="logsFilter<%= c.id %>Panel">
                   <span class="filter-dropdown-label"><%= c.label || c.id %></span>
-                  <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                  <span class="material-symbols-outlined caret-icon" aria-hidden="true">expand_more</span>
                 </button>
                 <div class="filter-dropdown-panel" id="logsFilter<%= c.id %>Panel" role="group" aria-label="<%= c.title %>">
                   <% c.options.forEach(o => { %><label><input type="checkbox" data-value="<%= o.v %>" data-label="<%= o.l %>" /><%= o.l %></label><% }); %>
@@ -279,11 +330,10 @@
 
         <div class="page on" id="p-projects">
           <div class="pg-head">
-            <div class="pg-title">My Projects</div>
-            <div class="pg-sub">All sites deployed on your Wio account</div>
+            <div class="u-stack-4"><div class="pg-title">My Projects</div><div class="pg-sub">All sites deployed on your Wio account</div></div>
           </div>
-          <div class="projects-toolbar">
-            <div class="input-wrap proj-search-wrap"><span class="material-symbols-outlined" aria-hidden="true">search</span><input class="proj-search" id="projSearch" type="text" placeholder="Search projects…" autocomplete="off" spellcheck="false" aria-label="Search projects" /></div>
+          <div class="projects-toolbar u-flex u-items-center u-gap-10 u-wrap">
+            <div class="input-wrap proj-search-wrap u-flex-1 u-min-w-0"><span class="material-symbols-outlined input-leading-icon" aria-hidden="true">search</span><input class="proj-search field-input" id="projSearch" type="text" placeholder="Search projects…" autocomplete="off" spellcheck="false" aria-label="Search projects" /></div>
             <select class="select-base sort-select" id="projSort" aria-label="Sort projects">
               <option value="activity">Sort by newest</option>
               <option value="name">Sort by name</option>
