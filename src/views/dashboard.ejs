@@ -22,24 +22,25 @@
     <div class="shell projects-only">
       <header class="topbar">
         <div class="flex items-center min-w-0">
-          <a class="logo" href="/"><div class="logo-mark">w</div></a>
-          <span class="slash">/</span>
+          <a class="logo" href="/" aria-label="Wio home"><div class="logo-mark">w</div></a>
+          <span class="slash" aria-hidden="true">/</span>
           <a class="breadcrumb-page" href="#" id="breadcrumbProjects"
             >My Projects</a
           >
-          <span class="slash slash-combo">/</span>
+          <span class="slash slash-combo" aria-hidden="true">/</span>
           <div class="combo-wrap" id="comboWrap">
-            <div class="combo-trigger" id="comboTrigger">
+            <div class="combo-trigger" id="comboTrigger" role="button" tabindex="0" aria-expanded="false" aria-haspopup="listbox" aria-controls="comboDropdown">
               <span class="combo-site-name" id="comboLabel">All sites</span>
               <span
                 class="material-symbols-outlined combo-caret"
                 id="comboCaret"
+                aria-hidden="true"
                 >expand_more</span
               >
             </div>
-            <div class="dropdown-panel combo-dropdown" id="comboDropdown">
+            <div class="dropdown-panel combo-dropdown" id="comboDropdown" role="listbox" aria-label="Select a site">
               <div class="combo-search-wrap">
-                <span class="material-symbols-outlined">search</span>
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
                 <input
                   class="combo-search"
                   id="comboSearchVis"
@@ -47,6 +48,7 @@
                   placeholder="Search sites…"
                   autocomplete="off"
                   spellcheck="false"
+                  aria-label="Search sites"
                 />
               </div>
               <div class="combo-opts" id="comboOpts"></div>
@@ -61,6 +63,8 @@
               role="button"
               tabindex="0"
               title="Account"
+              aria-expanded="false"
+              aria-haspopup="true"
             >
               <div class="tb-avatar" id="sbAvatar">
                 <%= (user && user.tag) ? String(user.tag).slice(0,
@@ -69,7 +73,7 @@
               <span class="tb-token"
                 ><%= (user && user.tag) ? user.tag : '—' %></span
               >
-              <span class="material-symbols-outlined tb-account-caret"
+              <span class="material-symbols-outlined tb-account-caret" aria-hidden="true"
                 >expand_more</span
               >
             </div>
@@ -87,7 +91,7 @@
       </header>
 
       <%
-        const sortIcons = '<span class="sort-icons"><span class="material-symbols-outlined sort-up">arrow_drop_up</span><span class="material-symbols-outlined sort-down">arrow_drop_down</span></span>';
+        const sortIcons = '<span class="sort-icons" aria-hidden="true"><span class="material-symbols-outlined sort-up">arrow_drop_up</span><span class="material-symbols-outlined sort-down">arrow_drop_down</span></span>';
         const filterConfigs = [
           { id: 'Type', label: 'Type', title: 'Filter by type', options: [{ v: 'api', l: 'HTTP' }, { v: 'ws', l: 'WebSocket' }, { v: 'ai', l: 'AI' }] },
           { id: 'Status', label: 'Status', title: 'Status range', options: [{ v: '2xx', l: '200-299' }, { v: '4xx', l: '400-499' }, { v: '5xx', l: '500-599' }] },
@@ -110,7 +114,7 @@
       %>
       <aside class="sidebar">
         <nav class="nav">
-          <% navItems.forEach(n => { %><div class="nav-item" data-page="<%= n.page %>"><span class="material-symbols-outlined nav-icon"><%= n.icon %></span><span class="nav-label"><%= n.label %></span></div><% }); %>
+          <% navItems.forEach(n => { %><div class="nav-item" data-page="<%= n.page %>" role="button" tabindex="0" aria-label="<%= n.label %>"><span class="material-symbols-outlined nav-icon" aria-hidden="true"><%= n.icon %></span><span class="nav-label"><%= n.label %></span></div><% }); %>
         </nav>
       </aside>
       <div class="content" id="content">
@@ -137,25 +141,25 @@
               <% overviewCharts.forEach(c => { %><div class="overview-chart-card">
                 <div class="overview-chart-head">
                   <div>
-                    <div class="overview-chart-title-row"><span class="overview-chart-title"><%= c.title %></span><a class="overview-chart-link" href="#" data-page="<%= c.page %>"<% if (c.filterStatus) { %> data-filter-status="<%= c.filterStatus %>"<% } %><% if (c.filterType) { %> data-filter-type="<%= c.filterType %>"<% } %> title="<%= c.page === 'logs' ? 'View Logs (errors)' : 'View Traffic' %>"><span class="material-symbols-outlined">arrow_forward</span></a></div>
+                    <div class="overview-chart-title-row"><span class="overview-chart-title"><%= c.title %></span><a class="overview-chart-link" href="#" data-page="<%= c.page %>"<% if (c.filterStatus) { %> data-filter-status="<%= c.filterStatus %>"<% } %><% if (c.filterType) { %> data-filter-type="<%= c.filterType %>"<% } %> title="<%= c.page === 'logs' ? 'View Logs (errors)' : 'View Traffic' %>" aria-label="<%= c.page === 'logs' ? 'View Logs (errors)' : 'View Traffic' %>"><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></div>
                     <span class="overview-chart-desc"><%= c.desc %></span>
                   </div>
                 </div>
-                <div class="chart-card"><div class="chart-wrap"><canvas id="<%= c.canvasId %>"></canvas></div></div>
+                <div class="chart-card"><div class="chart-wrap"><canvas id="<%= c.canvasId %>" role="img" aria-label="<%= c.title %> chart: <%= c.desc %>"></canvas></div></div>
               </div><% }); %>
             </div>
           </div>
           <div class="overview-charts-section">
             <div class="overview-chart-head">
               <div>
-                <div class="overview-chart-title-row"><span class="overview-chart-title">Most requested routes</span><a class="overview-chart-link" href="#" data-page="traffic" title="View Traffic"><span class="material-symbols-outlined">arrow_forward</span></a></div>
+                <div class="overview-chart-title-row"><span class="overview-chart-title">Most requested routes</span><a class="overview-chart-link" href="#" data-page="traffic" title="View Traffic" aria-label="View Traffic"><span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a></div>
                 <span class="overview-chart-desc">Top paths by request count of all time</span>
               </div>
             </div>
             <div class="overview-chart-card" style="width:100%">
               <div class="chart-card">
-                <div class="chart-wrap tall" id="overviewRoutesChartWrap"><canvas id="overviewRoutesChart"></canvas></div>
-                <div class="empty" id="overviewRoutesEmpty"><span class="material-symbols-outlined">route</span><span class="empty-msg">No requests yet</span><span class="empty-hint">Traffic will appear here once your site receives requests</span></div>
+                <div class="chart-wrap tall" id="overviewRoutesChartWrap"><canvas id="overviewRoutesChart" role="img" aria-label="Most requested routes bar chart"></canvas></div>
+                <div class="empty" id="overviewRoutesEmpty"><span class="material-symbols-outlined" aria-hidden="true">route</span><span class="empty-msg">No requests yet</span><span class="empty-hint">Traffic will appear here once your site receives requests</span></div>
               </div>
             </div>
           </div>
@@ -165,7 +169,7 @@
           <div class="pg-head">
             <div class="pg-head-row">
               <div><div class="pg-title">Traffic</div><div class="pg-sub">HTTP request analytics</div></div>
-              <select class="select-base" id="trafficTimeRange" style="flex-shrink: 0" title="Time range">
+              <select class="select-base" id="trafficTimeRange" style="flex-shrink: 0" title="Time range" aria-label="Time range">
                 <% trafficRanges.forEach(r => { %><option value="<%= r.value %>"<%= r.selected ? ' selected' : '' %>><%= r.label %></option><% }); %>
               </select>
             </div>
@@ -176,15 +180,15 @@
                 <div class="section-title">Traffic volume</div>
                 <div class="chart-card">
                   <div class="chart-wrap">
-                    <canvas id="trafficVolumeChart"></canvas>
+                    <canvas id="trafficVolumeChart" role="img" aria-label="Traffic volume chart"></canvas>
                   </div>
                 </div>
               </div>
               <div>
                 <div class="section-title">Status codes</div>
                 <div class="chart-card">
-                  <div class="chart-wrap" id="trafficStatusCodesChartWrap"><canvas id="trafficStatusCodesChart"></canvas></div>
-                  <div class="empty" id="trafficStatusCodesEmpty"><span class="material-symbols-outlined">pie_chart</span><span class="empty-msg">No status data yet</span><span class="empty-hint">HTTP status codes will appear here once your site receives requests</span></div>
+                  <div class="chart-wrap" id="trafficStatusCodesChartWrap"><canvas id="trafficStatusCodesChart" role="img" aria-label="HTTP status codes chart"></canvas></div>
+                  <div class="empty" id="trafficStatusCodesEmpty"><span class="material-symbols-outlined" aria-hidden="true">pie_chart</span><span class="empty-msg">No status data yet</span><span class="empty-hint">HTTP status codes will appear here once your site receives requests</span></div>
                 </div>
               </div>
             </div>
@@ -202,13 +206,13 @@
                   </colgroup>
                   <thead>
                     <tr>
-                      <% allPathColumns.forEach(col => { %><th class="sortable<%= col.align %>" data-sort="<%= col.key %>" data-order="asc"><%= col.label %><%- sortIcons %></th><% }); %>
+                      <% allPathColumns.forEach(col => { %><th class="sortable<%= col.align %>" data-sort="<%= col.key %>" data-order="asc" scope="col" tabindex="0"><%= col.label %><%- sortIcons %></th><% }); %>
                     </tr>
                   </thead>
                   <tbody id="allPathsBody"></tbody>
                 </table>
               </div>
-              <div class="empty" id="allPathsEmpty"><span class="material-symbols-outlined">route</span><span class="empty-msg">No requests yet</span><span class="empty-hint">Paths will appear here once your site receives requests</span></div>
+              <div class="empty" id="allPathsEmpty"><span class="material-symbols-outlined" aria-hidden="true">route</span><span class="empty-msg">No requests yet</span><span class="empty-hint">Paths will appear here once your site receives requests</span></div>
             </div>
           </div>
         </div>
@@ -219,7 +223,7 @@
             <div class="pg-sub">HTTP, WebSocket, and AI event stream for your site</div>
           </div>
           <div class="logs-toolbar">
-            <div class="input-wrap logs-search-wrap"><span class="material-symbols-outlined">search</span><input class="logs-search" id="logsSearch" type="text" placeholder="Search logs…" autocomplete="off" spellcheck="false" /></div>
+            <div class="input-wrap logs-search-wrap"><span class="material-symbols-outlined" aria-hidden="true">search</span><input class="logs-search" id="logsSearch" type="text" placeholder="Search logs…" autocomplete="off" spellcheck="false" aria-label="Search logs" /></div>
             <div class="logs-filters">
               <label
                 class="input-wrap logs-filter-time-wrap"
@@ -230,6 +234,7 @@
                   class="logs-filter-select"
                   id="logsFilterTime"
                   title="Time range"
+                  aria-label="Time range"
                 >
                   <% logTimeRanges.forEach(r => { %><option value="<%= r.value %>"<%= r.selected ? ' selected' : '' %>><%= r.label %></option><% }); %>
                 </select>
@@ -237,11 +242,11 @@
               </label>
               <% filterConfigs.forEach(c => { %>
               <div class="filter-dropdown" id="logsFilter<%= c.id %>Dropdown">
-                <button type="button" class="input-wrap filter-dropdown-trigger" id="logsFilter<%= c.id %>Trigger" title="<%= c.title %>">
+                <button type="button" class="input-wrap filter-dropdown-trigger" id="logsFilter<%= c.id %>Trigger" title="<%= c.title %>" aria-expanded="false" aria-haspopup="true" aria-controls="logsFilter<%= c.id %>Panel">
                   <span class="filter-dropdown-label"><%= c.label || c.id %></span>
-                  <span class="material-symbols-outlined">expand_more</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
                 </button>
-                <div class="filter-dropdown-panel" id="logsFilter<%= c.id %>Panel">
+                <div class="filter-dropdown-panel" id="logsFilter<%= c.id %>Panel" role="group" aria-label="<%= c.title %>">
                   <% c.options.forEach(o => { %><label><input type="checkbox" data-value="<%= o.v %>" data-label="<%= o.l %>" /><%= o.l %></label><% }); %>
                 </div>
               </div>
@@ -260,7 +265,7 @@
                 </colgroup>
                 <thead>
                   <tr>
-                    <% logColumns.forEach(col => { %><th class="sortable" data-sort="<%= col.key %>" data-order="<%= col.order || 'asc' %>"><%= col.label %><%- sortIcons %></th><% }); %>
+                    <% logColumns.forEach(col => { %><th class="sortable" data-sort="<%= col.key %>" data-order="<%= col.order || 'asc' %>" scope="col" tabindex="0"><%= col.label %><%- sortIcons %></th><% }); %>
                   </tr>
                 </thead>
                 <tbody id="logsBody"></tbody>
@@ -278,8 +283,8 @@
             <div class="pg-sub">All sites deployed on your Wio account</div>
           </div>
           <div class="projects-toolbar">
-            <div class="input-wrap proj-search-wrap"><span class="material-symbols-outlined">search</span><input class="proj-search" id="projSearch" type="text" placeholder="Search projects…" autocomplete="off" spellcheck="false" /></div>
-            <select class="select-base sort-select" id="projSort">
+            <div class="input-wrap proj-search-wrap"><span class="material-symbols-outlined" aria-hidden="true">search</span><input class="proj-search" id="projSearch" type="text" placeholder="Search projects…" autocomplete="off" spellcheck="false" aria-label="Search projects" /></div>
+            <select class="select-base sort-select" id="projSort" aria-label="Sort projects">
               <option value="activity">Sort by newest</option>
               <option value="name">Sort by name</option>
             </select>
@@ -290,7 +295,7 @@
       </div>
     </div>
 
-    <a class="docs-float" href="https://wio.onl/docs" target="_blank" rel="noopener noreferrer" title="Documentation"><span class="material-symbols-outlined">help</span> Docs</a>
+    <a class="docs-float" href="https://wio.onl/docs" target="_blank" rel="noopener noreferrer" title="Documentation" aria-label="Documentation"><span class="material-symbols-outlined" aria-hidden="true">help</span> Docs</a>
 
     <%
       const _d = JSON.stringify({ sites: sites || [], user: user || null });

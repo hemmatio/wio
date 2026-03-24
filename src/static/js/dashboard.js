@@ -55,6 +55,14 @@ function updateSortHeaders(tableSelector, sortState) {
     th.dataset.order = isActive ? sortState.order : "asc";
     th.classList.toggle("sort-asc", isActive && sortState.order === "asc");
     th.classList.toggle("sort-desc", isActive && sortState.order === "desc");
+    th.setAttribute(
+      "aria-sort",
+      isActive
+        ? sortState.order === "asc"
+          ? "ascending"
+          : "descending"
+        : "none",
+    );
   });
 }
 
@@ -64,7 +72,9 @@ function toggleAccountDropdown(open) {
       ? open
       : !byId("accountDropdown")?.classList.contains("open");
   byId("accountDropdown")?.classList.toggle("open", shouldOpen);
-  byId("accountTrigger")?.classList.toggle("open", shouldOpen);
+  const trigger = byId("accountTrigger");
+  trigger?.classList.toggle("open", shouldOpen);
+  trigger?.setAttribute("aria-expanded", String(shouldOpen));
 }
 let overviewActivityChart;
 let overviewProblemsChart;
@@ -139,10 +149,14 @@ function initFilterDropdown(name, onChange, defaultLabel) {
   if (!dropdown || !trigger || !panel) return;
   trigger.addEventListener("click", (e) => {
     e.stopPropagation();
-    document
-      .querySelectorAll(".filter-dropdown.open")
-      .forEach((d) => d !== dropdown && d.classList.remove("open"));
-    dropdown.classList.toggle("open");
+    document.querySelectorAll(".filter-dropdown.open").forEach((d) => {
+      if (d !== dropdown) {
+        d.classList.remove("open");
+        d.querySelector(".filter-dropdown-trigger")?.setAttribute("aria-expanded", "false");
+      }
+    });
+    const isOpen = dropdown.classList.toggle("open");
+    trigger.setAttribute("aria-expanded", String(isOpen));
   });
   panel.querySelectorAll("input").forEach((cb) => {
     cb.addEventListener("change", () => {
@@ -151,6 +165,13 @@ function initFilterDropdown(name, onChange, defaultLabel) {
     });
   });
   panel.addEventListener("click", (e) => e.stopPropagation());
+  panel.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      dropdown.classList.remove("open");
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.focus();
+    }
+  });
 }
 
 function initFilterDropdowns(configs) {
@@ -160,9 +181,10 @@ function initFilterDropdowns(configs) {
 }
 
 document.addEventListener("click", () => {
-  document
-    .querySelectorAll(".filter-dropdown.open")
-    .forEach((d) => d.classList.remove("open"));
+  document.querySelectorAll(".filter-dropdown.open").forEach((d) => {
+    d.classList.remove("open");
+    d.querySelector(".filter-dropdown-trigger")?.setAttribute("aria-expanded", "false");
+  });
 });
 
 function updateLogsFilterActiveState() {
@@ -214,15 +236,31 @@ function renderComboOpts(query) {
   if (!optsEl) return;
   optsEl.innerHTML = filtered
     .map((s) => {
-      const sel = s.val === selectedSite?.val ? " sel" : "";
+      const isSel = s.val === selectedSite?.val;
+      const sel = isSel ? " sel" : "";
       return (
-        `<div class="dropdown-item combo-opt${sel}" data-val="${escapeHTML(s.val)}">` +
+        `<div class="dropdown-item combo-opt${sel}" role="option" aria-selected="${isSel}" tabindex="-1" data-val="${escapeHTML(s.val)}">` +
         `<span>${escapeHTML(s.label)}</span></div>`
       );
     })
     .join("");
   optsEl.querySelectorAll(".combo-opt").forEach((el) => {
     el.addEventListener("click", () => selectSite(el.dataset.val));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectSite(el.dataset.val);
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        (el.nextElementSibling || el.parentElement.firstElementChild)?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        (el.previousElementSibling || el.parentElement.lastElementChild)?.focus();
+      } else if (e.key === "Escape") {
+        closeCombo();
+        byId("comboTrigger")?.focus();
+      }
+    });
   });
 }
 
@@ -231,6 +269,7 @@ function toggleCombo() {
   const caret = byId("comboCaret");
   const isOpen = dd.classList.toggle("open");
   caret?.classList.toggle("open", isOpen);
+  byId("comboTrigger")?.setAttribute("aria-expanded", String(isOpen));
   if (isOpen) {
     renderComboOpts("");
     setTimeout(() => byId("comboSearchVis")?.focus(), 40);
@@ -240,6 +279,7 @@ function toggleCombo() {
 function closeCombo() {
   byId("comboDropdown")?.classList.remove("open");
   byId("comboCaret")?.classList.remove("open");
+  byId("comboTrigger")?.setAttribute("aria-expanded", "false");
   const s = byId("comboSearchVis");
   if (s) s.value = "";
 }
@@ -332,9 +372,23 @@ document.addEventListener("DOMContentLoaded", () => {
     go("projects");
   });
   on("comboTrigger", "click", toggleCombo);
+  on("comboTrigger", "keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggleCombo();
+    } else if (e.key === "Escape") {
+      closeCombo();
+    }
+  });
   on("comboSearchVis", "input", (e) => renderComboOpts(e.target.value));
   on("comboSearchVis", "keydown", (e) => {
-    if (e.key === "Escape") closeCombo();
+    if (e.key === "Escape") {
+      closeCombo();
+      byId("comboTrigger")?.focus();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      byId("comboOpts")?.querySelector(".combo-opt")?.focus();
+    }
   });
   on("accountTrigger", "click", (e) => {
     e.stopPropagation();
@@ -354,6 +408,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.querySelectorAll(".nav-item").forEach((item) => {
     item.addEventListener("click", (e) => go(e.currentTarget));
+    item.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        go(item);
+      }
+    });
   });
   document.querySelectorAll(".overview-chart-link").forEach((link) => {
     link.addEventListener("click", (e) => {
@@ -384,13 +444,20 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   function initSortable(selector, sortState, onSort) {
     document.querySelectorAll(selector).forEach((th) => {
-      th.addEventListener("click", () => {
+      const doSort = () => {
         const col = th.dataset.sort;
         const isActive = sortState.col === col;
         sortState.order =
           isActive && sortState.order === "asc" ? "desc" : "asc";
         sortState.col = col;
         onSort();
+      };
+      th.addEventListener("click", doSort);
+      th.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          doSort();
+        }
       });
     });
   }
@@ -1041,7 +1108,7 @@ function renderProjects() {
   grid.innerHTML = list
     .map((p) => {
       return (
-        `<div class="proj-card" data-site-id="${p.id}" data-site-val="${escapeHTML(p.val || "")}">` +
+        `<div class="proj-card" data-site-id="${p.id}" data-site-val="${escapeHTML(p.val || "")}" role="button" tabindex="0" aria-label="Open ${escapeHTML(p.name || p.label)} dashboard">` +
         `<span class="proj-caret material-symbols-outlined" aria-hidden="true">chevron_right</span>` +
         `<div class="proj-name">${escapeHTML(p.name || p.label)}</div>` +
         `<a class="proj-url" href="${escapeHTML(p.url || "#")}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${escapeHTML(p.url || "")}</a>` +
@@ -1050,11 +1117,18 @@ function renderProjects() {
     })
     .join("");
   grid.querySelectorAll(".proj-card").forEach((card) => {
-    card.addEventListener("click", () => {
+    const activate = () => {
       const val = card.dataset.siteVal;
       if (val) {
         selectSite(val);
         go("overview");
+      }
+    };
+    card.addEventListener("click", activate);
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activate();
       }
     });
   });
