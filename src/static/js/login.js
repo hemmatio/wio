@@ -37,7 +37,7 @@ form.addEventListener("submit", async (event) => {
 
     setStatus("Authenticated...");
     const urlParams = new URLSearchParams(window.location.search);
-    const returnTo = urlParams.get("returnTo") || "/dashboard";
+    const returnTo = urlParams.get("returnTo") || "/";
     window.location.href = returnTo;
   } catch {
     setStatus("Network error. Check your connection.", "warn");
