@@ -130,101 +130,86 @@ export async function getRecentEvents(siteIds: number[]) {
   return result;
 }
 
-function getStatusCodesInterval(since: string): string {
-  if (since === "all") return "";
-  if (since === "24h") return "24 hours";
-  if (since === "7d") return "7 days";
-  if (since === "30d") return "30 days";
-  return "90 days";
-}
-
 export async function getStatusCodes(siteIds: number[], since = "24h") {
   if (siteIds.length === 0) return [];
-  const interval = getStatusCodesInterval(since);
-  const inClause = siteIds.map((id) => Number(id)).join(",");
-  const timeClause = interval
-    ? `AND time >= NOW() - INTERVAL '${interval}'`
-    : "";
-  const result = await sql.unsafe(
-    `SELECT 
+  const sinceFilter =
+    since === "all" || since === "24h" || since === "7d" || since === "30d"
+      ? since
+      : "90d";
+  const result = await sql`
+    SELECT 
       content->'res'->>'statusCode' as status_code,
       COUNT(*) as count
     FROM logs
-    WHERE (content->>'siteId')::int IN (${inClause})
+    WHERE (content->>'siteId')::int IN ${sql(siteIds)}
       AND msg = 'request completed'
       AND content->'res'->>'statusCode' IS NOT NULL
-      ${timeClause}
+      AND (
+        ${sinceFilter} = 'all'
+        OR (${sinceFilter} = '24h' AND time >= NOW() - INTERVAL '24 hours')
+        OR (${sinceFilter} = '7d' AND time >= NOW() - INTERVAL '7 days')
+        OR (${sinceFilter} = '30d' AND time >= NOW() - INTERVAL '30 days')
+        OR (${sinceFilter} = '90d' AND time >= NOW() - INTERVAL '90 days')
+      )
     GROUP BY status_code
-    ORDER BY count DESC`,
-  );
+    ORDER BY count DESC
+  `;
   return result;
 }
 
-function getTimeClause(since: string): string {
-  if (since === "24h") return "AND req.time >= NOW() - INTERVAL '24 hours'";
-  if (since === "7d") return "AND req.time >= NOW() - INTERVAL '7 days'";
-  if (since === "30d") return "AND req.time >= NOW() - INTERVAL '30 days'";
-  return "";
-}
-
 export async function getAllPaths(siteIds: number[], since = "24h") {
-  const timeClause = getTimeClause(since);
-  const inClause =
-    siteIds.length > 0
-      ? `(${siteIds.map((id) => Number(id)).join(",")})`
-      : "(0)";
-  const result = await sql.unsafe(
-    `SELECT 
+  if (siteIds.length === 0) return [];
+  const sinceFilter =
+    since === "all" || since === "24h" || since === "7d" || since === "30d"
+      ? since
+      : "90d";
+  const result = await sql`
+    SELECT 
       req.content->'req'->>'url' as path,
       COUNT(*) as total_hits,
       AVG((res.content->>'responseTime')::numeric) as avg_response,
       MAX((res.content->>'responseTime')::numeric) as max_response
     FROM logs req
     JOIN logs res ON req.content->>'reqId' = res.content->>'reqId'
-    WHERE (req.content->>'siteId')::int IN ${inClause}
+    WHERE (req.content->>'siteId')::int IN ${sql(siteIds)}
       AND req.msg = 'incoming request'
       AND res.msg = 'request completed'
-      ${timeClause}
+      AND (
+        ${sinceFilter} = 'all'
+        OR (${sinceFilter} = '24h' AND req.time >= NOW() - INTERVAL '24 hours')
+        OR (${sinceFilter} = '7d' AND req.time >= NOW() - INTERVAL '7 days')
+        OR (${sinceFilter} = '30d' AND req.time >= NOW() - INTERVAL '30 days')
+        OR (${sinceFilter} = '90d' AND req.time >= NOW() - INTERVAL '90 days')
+      )
     GROUP BY path
     ORDER BY total_hits DESC
-    LIMIT 100`,
-  );
+    LIMIT 100
+  `;
   return result;
-}
-
-function getTrafficVolumeConfig(since: string): {
-  trunc: string;
-  interval: string;
-  allTime: boolean;
-} {
-  if (since === "all") return { trunc: "day", interval: "", allTime: true };
-  if (since === "24h")
-    return { trunc: "hour", interval: "24 hours", allTime: false };
-  if (since === "7d")
-    return { trunc: "day", interval: "7 days", allTime: false };
-  if (since === "30d")
-    return { trunc: "day", interval: "30 days", allTime: false };
-  return { trunc: "day", interval: "90 days", allTime: false };
 }
 
 export async function getTrafficVolume(siteIds: number[], since = "24h") {
   if (siteIds.length === 0) return [];
-  const { trunc, interval, allTime } = getTrafficVolumeConfig(since);
-  const inClause = siteIds.map((id) => Number(id)).join(",");
-  const timeClause = interval
-    ? `AND time >= NOW() - INTERVAL '${interval}'`
-    : "";
-  const limitClause = allTime ? "" : "LIMIT 48";
-  const result = await sql.unsafe(
-    `SELECT date_trunc('${trunc}', time) as hour, COUNT(*) as count
+  const sinceFilter =
+    since === "all" || since === "24h" || since === "7d" || since === "30d"
+      ? since
+      : "90d";
+  const result = await sql`
+    SELECT date_trunc(CASE WHEN ${sinceFilter} = '24h' THEN 'hour' ELSE 'day' END, time) as hour, COUNT(*) as count
     FROM logs
-    WHERE (content->>'siteId')::int IN (${inClause})
+    WHERE (content->>'siteId')::int IN ${sql(siteIds)}
       AND msg = 'incoming request'
-      ${timeClause}
+      AND (
+        ${sinceFilter} = 'all'
+        OR (${sinceFilter} = '24h' AND time >= NOW() - INTERVAL '24 hours')
+        OR (${sinceFilter} = '7d' AND time >= NOW() - INTERVAL '7 days')
+        OR (${sinceFilter} = '30d' AND time >= NOW() - INTERVAL '30 days')
+        OR (${sinceFilter} = '90d' AND time >= NOW() - INTERVAL '90 days')
+      )
     GROUP BY hour
     ORDER BY hour ASC
-    ${limitClause}`,
-  );
+    LIMIT ${sinceFilter === "all" ? 1000000 : 48}
+  `;
   return result;
 }
 
@@ -237,55 +222,67 @@ export async function getFilteredEvents(
   offset: number,
   since?: string,
 ) {
+  if (siteIds.length === 0) return [];
+
   const limit = Math.min(Math.max(1, pageSize), MAX_PAGE_SIZE);
-  let timeClause = "";
-  if (since === "1h") timeClause = "AND time >= NOW() - INTERVAL '1 hour'";
-  else if (since === "6h")
-    timeClause = "AND time >= NOW() - INTERVAL '6 hours'";
-  else if (since === "24h")
-    timeClause = "AND time >= NOW() - INTERVAL '24 hours'";
-  else if (since === "7d") timeClause = "AND time >= NOW() - INTERVAL '7 days'";
-  else if (since === "30d")
-    timeClause = "AND time >= NOW() - INTERVAL '30 days'";
+  const sinceFilter =
+    since === "1h"
+      ? "1h"
+      : since === "6h"
+        ? "6h"
+        : since === "24h"
+          ? "24h"
+          : since === "7d"
+            ? "7d"
+            : since === "30d"
+              ? "30d"
+              : "any";
 
-  let typeFilter = "";
-  if (type && type !== "all") {
-    const types = type.split(",").map((t) => t.trim());
-    const parts: string[] = [];
-    if (types.includes("api")) {
-      parts.push("(msg = 'incoming request' OR msg = 'request completed')");
-    }
-    if (types.includes("ws")) {
-      parts.push(
-        "(content->>'event' = 'ws_connect' OR content->>'event' = 'ws_disconnect' OR content->>'event' = 'ws_message')",
-      );
-    }
-    if (types.includes("ai")) {
-      parts.push("(content->>'event' = 'ai_prompt')");
-    }
-    if (types.includes("err")) {
-      parts.push(
-        "(((content->'res'->>'statusCode') ~ '^[0-9]+$' AND (content->'res'->>'statusCode')::int >= 400) OR content->>'error' IS NOT NULL)",
-      );
-    }
-    if (parts.length > 0) {
-      typeFilter = ` AND (${parts.join(" OR ")})`;
-    }
-  }
+  const rawTypes =
+    type && type !== "all" ? type.split(",").map((t) => t.trim()) : [];
+  const includeApi = rawTypes.includes("api");
+  const includeWs = rawTypes.includes("ws");
+  const includeAi = rawTypes.includes("ai");
+  const includeErr = rawTypes.includes("err");
+  const includeAllTypes =
+    type === "all" || (!includeApi && !includeWs && !includeAi && !includeErr);
 
-  const inClause =
-    siteIds.length > 0
-      ? `(${siteIds.map((id) => Number(id)).join(",")})`
-      : "(0)";
-  const result = await sql.unsafe(
-    `SELECT time, msg, content
+  const result = await sql`
+    SELECT time, msg, content
     FROM logs
-    WHERE (content->>'siteId')::int IN ${inClause}
-    ${timeClause}
-    ${typeFilter}
+    WHERE (content->>'siteId')::int IN ${sql(siteIds)}
+      AND (
+        ${sinceFilter} = 'any'
+        OR (${sinceFilter} = '1h' AND time >= NOW() - INTERVAL '1 hour')
+        OR (${sinceFilter} = '6h' AND time >= NOW() - INTERVAL '6 hours')
+        OR (${sinceFilter} = '24h' AND time >= NOW() - INTERVAL '24 hours')
+        OR (${sinceFilter} = '7d' AND time >= NOW() - INTERVAL '7 days')
+        OR (${sinceFilter} = '30d' AND time >= NOW() - INTERVAL '30 days')
+      )
+      AND (
+        ${includeAllTypes}
+        OR (
+          (${includeApi} AND (msg = 'incoming request' OR msg = 'request completed'))
+          OR (
+            ${includeWs}
+            AND (
+              content->>'event' = 'ws_connect'
+              OR content->>'event' = 'ws_disconnect'
+              OR content->>'event' = 'ws_message'
+            )
+          )
+          OR (${includeAi} AND content->>'event' = 'ai_prompt')
+          OR (
+            ${includeErr}
+            AND (
+              ((content->'res'->>'statusCode') ~ '^[0-9]+$' AND (content->'res'->>'statusCode')::int >= 400)
+              OR content->>'error' IS NOT NULL
+            )
+          )
+        )
+      )
     ORDER BY time DESC
-    LIMIT $1 OFFSET $2`,
-    [limit, offset],
-  );
+    LIMIT ${limit} OFFSET ${offset}
+  `;
   return result;
 }
