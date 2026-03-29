@@ -1,5 +1,6 @@
 [test]
 preload = ["./tests/setup.ts"]
+root = "./tests"
 
 [watch]
 ignore = [
