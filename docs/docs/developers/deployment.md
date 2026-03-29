@@ -10,7 +10,7 @@ Wio uses GitHub Actions to automate the deployment process to a remote Virtual P
 ## Environments
 
 ### Production
-- **Trigger**: Pushing to the `main` branch.
+- **Trigger**: Manual dispatch (`workflow_dispatch`) from the GitHub Actions UI.
 - **Workflow File**: `.github/workflows/deploy.yml`
 - **Docker Project Name**: `wio-prod`
 - **Port Mapping**: Default ports (e.g., Web on 3000, DB on 5432, MinIO on 9000/9001).
